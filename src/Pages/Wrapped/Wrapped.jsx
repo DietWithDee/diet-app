@@ -14,7 +14,9 @@ import {
   Play,
   Share2,
   Sparkles,
-  Activity
+  Activity,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 import { useWebHaptics } from 'web-haptics/react';
 import SEO from '../../Components/SEO';
@@ -22,6 +24,7 @@ import Heatwave from '../../Components/Heatwave/Heatwave';
 import logo from '../../assets/LOGO.webp';
 import { safeLogEvent } from '../../firebaseConfig';
 import { useToast } from '../../Contexts/ToastContext';
+import { createWrappedSoundEngine } from '../../utils/wrappedAudio';
 import {
   WRAPPED_CHAPTER_THEMES,
   WRAPPED_STAT_CARDS,
@@ -58,10 +61,15 @@ function Wrapped() {
   const [copiedShare, setCopiedShare] = useState(false);
   const [downloadingCard, setDownloadingCard] = useState(false);
   const [showScrollPrompt, setShowScrollPrompt] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundActive, setSoundActive] = useState(false);
 
   const scrollContainerRef = useRef(null);
   const summaryCardRef = useRef(null);
   const sectionRefs = useRef({});
+  const soundEngineRef = useRef(null);
+  const soundEnabledRef = useRef(true);
+  soundEnabledRef.current = soundEnabled;
 
   const { scrollYProgress } = useScroll({ container: scrollContainerRef });
   const smoothProgress = useSpring(scrollYProgress, {
@@ -76,6 +84,62 @@ function Wrapped() {
       page_path: '/wrapped'
     });
   }, []);
+
+  // Lightweight ambient Web Audio loop: auto-starts when allowed or on first scroll/tap
+  useEffect(() => {
+    const engine = createWrappedSoundEngine();
+    soundEngineRef.current = engine;
+
+    const unlockAndPlay = async () => {
+      const started = await engine.start();
+      if (started) {
+        setSoundActive(true);
+        window.removeEventListener('pointerdown', unlockAndPlay);
+        window.removeEventListener('touchstart', unlockAndPlay);
+        window.removeEventListener('keydown', unlockAndPlay);
+      }
+    };
+
+    unlockAndPlay();
+    window.addEventListener('pointerdown', unlockAndPlay, { passive: true });
+    window.addEventListener('touchstart', unlockAndPlay, { passive: true });
+    window.addEventListener('keydown', unlockAndPlay);
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        engine.pause();
+      } else if (soundEnabledRef.current) {
+        engine.start().then((ok) => {
+          if (ok) setSoundActive(true);
+        });
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      window.removeEventListener('pointerdown', unlockAndPlay);
+      window.removeEventListener('touchstart', unlockAndPlay);
+      window.removeEventListener('keydown', unlockAndPlay);
+      document.removeEventListener('visibilitychange', onVisibility);
+      engine.dispose();
+      soundEngineRef.current = null;
+    };
+  }, []);
+
+  const handleToggleSound = async () => {
+    trigger('nudge');
+    const nextEnabled = !soundEnabled;
+    setSoundEnabled(nextEnabled);
+    const engine = soundEngineRef.current;
+    if (!engine) return;
+    engine.setMuted(!nextEnabled);
+    if (nextEnabled) {
+      const ok = await engine.start();
+      setSoundActive(ok);
+    } else {
+      setSoundActive(false);
+    }
+  };
 
   useEffect(() => {
     const rootEl = scrollContainerRef.current;
@@ -273,6 +337,33 @@ function Wrapped() {
             </Link>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleSound}
+                aria-label={soundEnabled ? 'Mute background music' : 'Play background music'}
+                title={
+                  !soundEnabled
+                    ? 'Sound off — tap to play'
+                    : soundActive
+                    ? 'Sound on — tap to mute'
+                    : 'Tap anywhere to start background music'
+                }
+                className={`h-9 px-3 rounded-full backdrop-blur-xl border flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  soundEnabled
+                    ? 'bg-black/45 hover:bg-black/65 border-white/15 text-white'
+                    : 'bg-black/35 hover:bg-black/55 border-white/10 text-white/60'
+                }`}
+              >
+                {soundEnabled ? (
+                  <Volume2 size={14} className={soundActive ? 'text-[#d6f2ef]' : 'text-[#F6841F]'} />
+                ) : (
+                  <VolumeX size={14} />
+                )}
+                <span className="hidden sm:inline">
+                  {!soundEnabled ? 'Muted' : soundActive ? 'Sound' : 'Tap for sound'}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setPaused((prev) => !prev)}
