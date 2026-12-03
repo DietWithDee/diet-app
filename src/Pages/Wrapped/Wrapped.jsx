@@ -165,6 +165,11 @@ function Wrapped() {
     return () => observer.disconnect();
   }, []);
 
+  // Sync chapter filter brightness + subtle snap cue with active Wrapped section
+  useEffect(() => {
+    soundEngineRef.current?.setChapter(activeChapter);
+  }, [activeChapter]);
+
   // Show a gentle bobbing scroll-down prompt if user stays on a section for 7s (except the final outro)
   useEffect(() => {
     setShowScrollPrompt(false);
