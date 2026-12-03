@@ -66,6 +66,12 @@ function Wrapped() {
   const [showScrollPrompt, setShowScrollPrompt] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [soundActive, setSoundActive] = useState(false);
+  const [showInAppBanner, setShowInAppBanner] = useState(() => {
+    if (typeof navigator === 'undefined') return false;
+    return /Instagram|Snapchat|FBAN|FBAV|Musical_ly|BytedanceWebview|TikTok|Line\//i.test(
+      navigator.userAgent || ''
+    );
+  });
 
   const scrollContainerRef = useRef(null);
   const summaryCardRef = useRef(null);
@@ -227,6 +233,26 @@ function Wrapped() {
       });
 
       const dataUrl = canvas.toDataURL('image/png');
+
+      if (showInAppBanner && navigator.share && navigator.canShare) {
+        try {
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+          if (blob) {
+            const file = new File([blob], 'DietWithDee-2026-Wrapped.png', { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: 'DietWithDee 2026 Wrapped'
+              });
+              trigger('success');
+              return;
+            }
+          }
+        } catch (shareErr) {
+          if (shareErr?.name === 'AbortError') return;
+        }
+      }
+
       const link = document.createElement('a');
       link.href = dataUrl;
       link.download = 'DietWithDee-2026-Wrapped.png';
@@ -235,7 +261,12 @@ function Wrapped() {
       document.body.removeChild(link);
 
       trigger('success');
-      showToast('2026 Wrapped summary card downloaded!', 'success');
+      showToast(
+        showInAppBanner
+          ? 'If your in-app browser blocked the download, open this page in Safari/Chrome!'
+          : '2026 Wrapped summary card downloaded!',
+        'success'
+      );
     } catch (err) {
       console.error('Failed to export Wrapped summary card:', err);
       showToast('Could not export card right now. Try taking a screenshot!', 'error');
@@ -396,6 +427,25 @@ function Wrapped() {
               </button>
             </div>
           </div>
+
+          {showInAppBanner && (
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-2">
+              <div className="flex items-center justify-between gap-3 px-4 py-2 rounded-2xl bg-black/70 backdrop-blur-xl border border-[#F6841F]/40 text-xs text-white/90 shadow-lg">
+                <span>
+                  For sound &amp; card download, tap <strong className="text-[#f2d48c]">⋯</strong> and
+                  choose <strong className="text-white">Open in Browser</strong>.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowInAppBanner(false)}
+                  aria-label="Dismiss browser tip"
+                  className="text-white/60 hover:text-white font-bold px-1.5 cursor-pointer bg-transparent border-none shrink-0"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          )}
         </header>
 
         {/* Desktop Chapter Dot Rail */}
@@ -462,9 +512,8 @@ function Wrapped() {
               </h1>
 
               <p className="text-base sm:text-xl text-white/85 max-w-xl mx-auto leading-relaxed font-normal">
-                Built with love for the <strong className="font-bold text-white">95%</strong> of our
-                community with no account—just vibes, good intentions, and an incredible streak of
-                closing tabs right before checkout.
+                Built for our community. You stuck with us through 2026—here&apos;s a look at
+                what you did.
               </p>
 
               <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3.5">
@@ -652,8 +701,10 @@ function Wrapped() {
                   <p className="text-sm text-white/80 leading-relaxed">
                     You know every link on{' '}
                     <span className="text-white font-semibold">dietwithdee.org</span> by heart, nod
-                    along to every meal swap video, and genuinely mean well. Top 1% lurker—honestly,
-                    we respect the commitment.
+                    along to every meal swap video, and genuinely mean well.{' '}
+                    <span className="text-[#f2d48c] font-semibold">
+                      We are ready whenever you are ready to get started.
+                    </span>
                   </p>
                 </div>
 
@@ -729,17 +780,17 @@ function Wrapped() {
                     </span>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#F6841F]/20 text-[#f2d48c] border border-[#F6841F]/40">
-                    95% Club · 2026
+                    Community · 2026
                   </span>
                 </div>
 
                 {/* 4-Stat Recap Strip */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {[
-                    { value: '0', label: 'Consultations' },
-                    { value: '0', label: 'Articles Read' },
-                    { value: '0', label: 'Articles Shared' },
-                    { value: '0', label: 'Plans Bought' }
+                    { value: '700+', label: 'People Helped' },
+                    { value: '26', label: 'Articles Published' },
+                    { value: '5', label: 'Plans Available' },
+                    { value: '3', label: 'Consultation Options' }
                   ].map((item) => (
                     <div
                       key={item.label}

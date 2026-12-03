@@ -62,36 +62,6 @@ jobs:
           cp dist/index.html dist/404.html
           echo "dietwithdee.org" > dist/CNAME
 
-      - name: Install Firebase Tools
-        run: npm install -g firebase-tools
-
-      - name: Install Firebase Functions Dependencies
-        run: cd functions && npm install
-
-      - name: Deploy Firestore Rules and Batched Firebase Functions
-        run: |
-          firebase deploy --only firestore:rules --force --token "${{ secrets.FIREBASE_TOKEN }}"
-
-          BATCHES=$(node -e "const keys = Object.keys(require('./functions/index.js')); for (let i = 0; i < keys.length; i += 2) console.log(keys.slice(i, i + 2).map((k) => 'functions:' + k).join(','));")
-          echo "Deploying Firebase Functions in batches of 2 to stay within Cloud Run regional CPU quotas:"
-          echo "$BATCHES"
-
-          FIRST=true
-          while IFS= read -r TARGETS; do
-            [ -z "$TARGETS" ] && continue
-            if [ "$FIRST" = false ]; then
-              sleep 20
-            fi
-            FIRST=false
-
-            echo "Deploying batch: $TARGETS"
-            if ! firebase deploy --only "$TARGETS" --force --token "${{ secrets.FIREBASE_TOKEN }}"; then
-              echo "Deploy batch hit transient quota error ($TARGETS); waiting 90s before retry..."
-              sleep 90
-              firebase deploy --only "$TARGETS" --force --token "${{ secrets.FIREBASE_TOKEN }}"
-            fi
-          done <<< "$BATCHES"
-
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -107,3 +77,72 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  deploy_firebase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 🛎️
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect Backend Changes
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "rules=true" >> "$GITHUB_OUTPUT"
+            echo "functions=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "functions/ firestore.rules")
+          if echo "$CHANGED" | grep -qE '^firestore\.rules$'; then
+            echo "rules=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "rules=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$CHANGED" | grep -qE '^(functions/|firebase\.json$)'; then
+            echo "functions=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "functions=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.changes.outputs.rules == 'true' || steps.changes.outputs.functions == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Firebase Tools
+        if: steps.changes.outputs.rules == 'true' || steps.changes.outputs.functions == 'true'
+        run: npm install -g firebase-tools
+
+      - name: Deploy Firestore Rules
+        if: steps.changes.outputs.rules == 'true'
+        run: firebase deploy --only firestore:rules --force --token "${{ secrets.FIREBASE_TOKEN }}"
+
+      - name: Install Firebase Functions Dependencies
+        if: steps.changes.outputs.functions == 'true'
+        run: cd functions && npm install
+
+      - name: Deploy Batched Firebase Functions
+        if: steps.changes.outputs.functions == 'true'
+        run: |
+          BATCHES=$(node -e "const keys = Object.keys(require('./functions/index.js')); for (let i = 0; i < keys.length; i += 3) console.log(keys.slice(i, i + 3).map((k) => 'functions:' + k).join(','));")
+          echo "Deploying Firebase Functions in batches of 3 (0.5 vCPU, maxInstances=1):"
+          echo "$BATCHES"
+
+          FIRST=true
+          while IFS= read -r TARGETS; do
+            [ -z "$TARGETS" ] && continue
+            if [ "$FIRST" = false ]; then
+              sleep 10
+            fi
+            FIRST=false
+
+            echo "Deploying batch: $TARGETS"
+            if ! firebase deploy --only "$TARGETS" --force --token "${{ secrets.FIREBASE_TOKEN }}"; then
+              echo "Deploy batch hit transient quota error ($TARGETS); waiting 60s before retry..."
+              sleep 60
+              firebase deploy --only "$TARGETS" --force --token "${{ secrets.FIREBASE_TOKEN }}"
+            fi
+          done <<< "$BATCHES"
