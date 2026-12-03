@@ -64,15 +64,14 @@ export const WRAPPED_CHAPTER_THEMES = {
   }
 };
 
-export const WRAPPED_STAT_CARDS = [
+export const getWrappedStatCards = (clientCount = 742) => [
   {
     id: 'consultations',
     eyebrow: 'CHAPTER 01 · 1-ON-1 CONSULTATIONS',
     stat: '0',
     headline: 'Consultations Booked',
-    roast:
-      'You opened the booking page, pictured yourself thriving with a custom Ghanaian meal plan, admired the tiers… and gently closed the tab.',
-    detailBadge: 'Tabs opened: several  ·  Paystack checkouts completed: 0',
+    roast: `Out of our ${clientCount} clients, your name somehow missed the list. You hovered near Book a Session… and gently closed the tab.`,
+    detailBadge: `${clientCount} clients helped  ·  Your bookings: 0`,
     accentColor: '#F6841F',
     primaryCta: {
       label: 'Book Your First Session',
@@ -122,8 +121,8 @@ export const WRAPPED_STAT_CARDS = [
     stat: '0',
     headline: 'Meal Plans Bought',
     roast:
-      'Back to Basics, Snatched & Nourished, Blood Sugar Balance, Pressure No Dey Catch Me—all admired respectfully before declaring “I’ll start on Monday.”',
-    detailBadge: 'Mondays postponed this year: roughly 52',
+      'We sold hundreds of meal plans this year, yet none of them reached you. You admired them from afar and whispered, “I’ll start on Monday.”',
+    detailBadge: 'Hundreds of plans delivered  ·  Mondays promised: 52',
     accentColor: '#f2d48c',
     primaryCta: {
       label: 'Browse Meal Plans',

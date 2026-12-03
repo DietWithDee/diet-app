@@ -25,9 +25,10 @@ import logo from '../../assets/LOGO.webp';
 import { safeLogEvent } from '../../firebaseConfig';
 import { useToast } from '../../Contexts/ToastContext';
 import { createWrappedSoundEngine } from '../../utils/wrappedAudio';
+import { useClientCount } from '../../utils/clientStats';
 import {
   WRAPPED_CHAPTER_THEMES,
-  WRAPPED_STAT_CARDS,
+  getWrappedStatCards,
   RECEIPT_LINE_ITEMS
 } from './wrappedChapters';
 
@@ -55,6 +56,8 @@ function Wrapped() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { trigger } = useWebHaptics();
+  const clientCount = useClientCount();
+  const statCards = useMemo(() => getWrappedStatCards(clientCount), [clientCount]);
 
   const [activeChapter, setActiveChapter] = useState('intro');
   const [paused, setPaused] = useState(false);
@@ -491,7 +494,7 @@ function Wrapped() {
           </section>
 
           {/* 2–5. FOUR SIGNATURE ZERO-STAT PARODY CHAPTERS */}
-          {WRAPPED_STAT_CARDS.map((card, idx) => (
+          {statCards.map((card, idx) => (
             <section
               key={card.id}
               ref={registerSection(card.id)}

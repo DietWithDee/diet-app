@@ -60,8 +60,8 @@ const WrappedPopup = ({ isOpen, onClose, onOpenWrapped }) => {
               </div>
 
               <p className="text-sm text-white/85 leading-relaxed">
-                0 consultations booked, 0 articles read, 52 Mondays promised… come see the cheeky
-                2026 recap made for the 95% of us with no account.
+                From consultations and meal guides to late-night nutrition reads—take a quick peek
+                at everything you’ve been up to with us so far this year.
               </p>
 
               <div className="space-y-2.5 pt-1">
