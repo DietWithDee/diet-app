@@ -20,7 +20,8 @@ const routes = [
   "/terms/",
   "/privacy/",
   "/subscribe/",
-  "/survey/"
+  "/survey/",
+  "/wrapped/"
 ];
 
 const urls = routes.map(

@@ -262,6 +262,27 @@ export default function NavBar() {
                 </NavLink>
               </li>
             ))}
+            <li className="px-4 pt-2 pb-1">
+              <NavLink
+                to="/wrapped"
+                onClick={() => {
+                  trigger("nudge")
+                  setMenuOpen(false)
+                }}
+                className={({ isActive }) =>
+                  `flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all ${
+                    isActive
+                      ? 'bg-[#F6841F] text-white shadow-sm'
+                      : 'bg-gradient-to-r from-[#143A28] to-[#1F4E36] text-white hover:brightness-110 shadow-xs'
+                  }`
+                }
+              >
+                <span>2026 Wrapped</span>
+                <span className="px-2 py-0.5 rounded-full bg-[#F6841F] text-white text-[10px] font-extrabold uppercase tracking-wider">
+                  New
+                </span>
+              </NavLink>
+            </li>
           </ul>
 
           {/* Bottom Links (Terms & Privacy) */}

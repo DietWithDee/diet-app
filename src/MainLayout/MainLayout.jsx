@@ -34,18 +34,21 @@ import OnTrack from "../Pages/OnTrack/OnTrack";
 import Survey from "../Pages/Survey/Survey";
 import SurveyEnded from "../Pages/Survey/SurveyEnded";
 import PlanPreview from "../Pages/Plans/PlanPreview";
+import Wrapped from "../Pages/Wrapped/Wrapped";
 
 // Inner component so usePageTracking can access the router context
 const AppRoutes = () => {
   usePageTracking();
   const location = useLocation();
   const isAdminRoute = location.pathname.toLowerCase().startsWith("/admin");
+  const isWrappedRoute = location.pathname.toLowerCase().startsWith("/wrapped");
+  const hideChrome = isAdminRoute || isWrappedRoute;
 
   return (
     <>
       <ScrollToTop />
-      {!isAdminRoute && <InstallPrompt />}
-      {!isAdminRoute && <NavBar />}
+      {!hideChrome && <InstallPrompt />}
+      {!hideChrome && <NavBar />}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
@@ -79,9 +82,11 @@ const AppRoutes = () => {
         <Route path="/PaymentSuccess" element={<PaymentSuccess />} />
         {/* <Route path="/test" element={<TestEmails />} /> */}
         <Route path="/unsubscribe" element={<Unsubscribe />} />
+        <Route path="/wrapped" element={<Wrapped />} />
+        <Route path="/Wrapped" element={<Wrapped />} />
         <Route path="*" element={<Error />} />
       </Routes>
-      {!isAdminRoute && <Footer />}
+      {!hideChrome && <Footer />}
     </>
   );
 };

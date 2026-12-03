@@ -8,6 +8,7 @@ import Dee from '../../assets/images/Dee1.webp';
 import heroBg from '../../assets/images/homeimg1.jpg';
 import fathersDayPromo from '../../assets/fathers_day_promo.png';
 import { X, Gift, ChevronRight, ChevronLeft, Calendar, CheckCircle2, ArrowRight } from 'lucide-react';
+import WrappedPopup from '../../Components/WrappedPopup';
 import { plans } from '../../utils/plansData';
 import { getAllEvents } from '../../firebaseEventsUtils';
 import { useClientCount } from '../../utils/clientStats';
@@ -195,6 +196,36 @@ function Home() {
   const currentItem = lineup[activeLineupIndex] || lineup[0];
 
   const [showFathersDayPopup, setShowFathersDayPopup] = useState(false);
+  const [showWrappedPopup, setShowWrappedPopup] = useState(false);
+
+  useEffect(() => {
+    const hasSeenWrapped = sessionStorage.getItem('hasSeenWrappedPopup');
+    if (!hasSeenWrapped) {
+      const timer = setTimeout(() => {
+        setShowWrappedPopup(true);
+      }, 1200);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, []);
+
+  const handleCloseWrappedPopup = () => {
+    sessionStorage.setItem('hasSeenWrappedPopup', 'true');
+    setShowWrappedPopup(false);
+  };
+
+  const handleOpenWrappedFromPopup = () => {
+    try {
+      logEvent(analytics, 'select_promotion', {
+        promotion_id: 'wrapped_2026_popup',
+        promotion_name: 'DietWithDee 2026 Wrapped Popup',
+        location_id: 'homepage_popup'
+      });
+    } catch (err) {}
+    sessionStorage.setItem('hasSeenWrappedPopup', 'true');
+    setShowWrappedPopup(false);
+    navigate('/wrapped');
+  };
   const [carouselIndex, setCarouselIndex] = useState(0);
 
   useEffect(() => {
@@ -811,7 +842,15 @@ function Home() {
             </div>
           </motion.div>
         </div>
-      </div>      {/* Commented out Father's Day popup modal for future reusability
+      </div>
+
+      <WrappedPopup
+        isOpen={showWrappedPopup}
+        onClose={handleCloseWrappedPopup}
+        onOpenWrapped={handleOpenWrappedFromPopup}
+      />
+
+      {/* Commented out Father's Day popup modal for future reusability
       <AnimatePresence>
         {showFathersDayPopup && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-sm">
