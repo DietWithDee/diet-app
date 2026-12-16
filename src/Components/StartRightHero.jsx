@@ -23,14 +23,16 @@ const fadeUp = {
 const StartRightHero = ({
   cohortName = 'StartRight 2027 Cohort',
   durationWeeks = 8,
-  startDateLabel = 'January 2027',
+  startDateLabel = 'February 2027',
   priceFormatted = '2,000',
   clientCount = 731,
   fadeToColor = '#FAF6F4',
+  description,
   primaryLabel,
   secondaryLabel = "See What's Included",
   onPrimaryClick,
   onSecondaryClick,
+  showTrustPills = true,
   showMetricsStrip = true
 }) => {
   const ctaText = primaryLabel || `Reserve Your Spot · GH₵ ${priceFormatted}`;
@@ -140,14 +142,20 @@ const StartRightHero = ({
               <span className="text-[#F6841F]">.</span>
             </h1>
 
-            <p className="text-[15px] sm:text-lg lg:text-[19px] text-[#453F3C] max-w-xl leading-relaxed font-medium">
-              An <strong className="font-extrabold text-[#13261E]">8-week Registered Dietitian-led cohort</strong>{' '}
-              for people who are done starting over every Monday—with weekly check-ins, live
-              coaching calls, and dedicated{' '}
-              <strong className="font-extrabold text-[#194B35]">Weight Loss</strong> &amp;{' '}
-              <strong className="font-extrabold text-[#A83A57]">Weight Gain</strong> WhatsApp
-              communities.
-            </p>
+            {description ? (
+              <p className="text-[15px] sm:text-lg lg:text-[19px] text-[#453F3C] max-w-xl leading-relaxed font-medium">
+                {description}
+              </p>
+            ) : (
+              <p className="text-[15px] sm:text-lg lg:text-[19px] text-[#453F3C] max-w-xl leading-relaxed font-medium">
+                An <strong className="font-extrabold text-[#13261E]">8-week Registered Dietitian-led cohort</strong>{' '}
+                for people who are done starting over every Monday—with weekly check-ins, live
+                coaching calls, and dedicated{' '}
+                <strong className="font-extrabold text-[#194B35]">Weight Loss</strong> &amp;{' '}
+                <strong className="font-extrabold text-[#A83A57]">Weight Gain</strong> WhatsApp
+                communities.
+              </p>
+            )}
 
             {/* Bold Pill CTAs */}
             <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
@@ -170,20 +178,22 @@ const StartRightHero = ({
             </div>
 
             {/* Quick Trust Reassurance Pills */}
-            <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold text-[#57504C]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-[#EAF5EE] text-[#194B35] inline-flex items-center justify-center">
-                  <Check size={12} strokeWidth={3} />
+            {showTrustPills && (
+              <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold text-[#57504C]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-5 h-5 rounded-full bg-[#EAF5EE] text-[#194B35] inline-flex items-center justify-center">
+                    <Check size={12} strokeWidth={3} />
+                  </span>
+                  <span>Led by Nana Ama Dwamena, RD</span>
                 </span>
-                <span>Led by Nana Ama Dwamena, RD</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-[#FCECEF] text-[#B84462] inline-flex items-center justify-center">
-                  <Check size={12} strokeWidth={3} />
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-5 h-5 rounded-full bg-[#FCECEF] text-[#B84462] inline-flex items-center justify-center">
+                    <Check size={12} strokeWidth={3} />
+                  </span>
+                  <span>Instant WhatsApp group after payment</span>
                 </span>
-                <span>Instant WhatsApp group after payment</span>
-              </span>
-            </div>
+              </div>
+            )}
           </motion.div>
 
           {/* Desktop Floating Credential Badge on right bottom over faded lab coat */}

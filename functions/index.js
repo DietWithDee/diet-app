@@ -1883,7 +1883,7 @@ exports.completeStartRightEnrollment = onCall(
         const whatsappGroupUrl = (isWeightGain ? weightGainUrl : weightLossUrl) || legacyUrl;
         const whatsappGroupLabel = isWeightGain ? "Weight Gain" : "Weight Loss";
         const cohortName = publicData.cohortName || "StartRight 2027 Cohort";
-        const startDateLabel = publicData.startDateLabel || "January 2027";
+        const startDateLabel = publicData.startDateLabel || "February 2027";
 
         const enrollmentRecord = {
             name: cleanName,

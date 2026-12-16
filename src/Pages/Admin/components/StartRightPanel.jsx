@@ -30,7 +30,7 @@ import { db } from '../../../firebaseConfig';
 const DEFAULT_PUBLIC = {
   isOpen: true,
   cohortName: 'StartRight 2027 Cohort',
-  startDateLabel: 'January 2027',
+  startDateLabel: 'February 2027',
   priceGhs: 2000,
   durationWeeks: 8,
   spotsTotal: 30
@@ -286,7 +286,7 @@ const StartRightPanel = ({ showNotification }) => {
               type="text"
               value={settings.startDateLabel}
               onChange={(e) => setSettings((prev) => ({ ...prev, startDateLabel: e.target.value }))}
-              placeholder="January 2027"
+              placeholder="February 2027"
               className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm text-stone-900"
             />
           </div>

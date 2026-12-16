@@ -198,7 +198,16 @@ function Home() {
 
   const [showFathersDayPopup, setShowFathersDayPopup] = useState(false);
   const [showStartRightPopup, setShowStartRightPopup] = useState(false);
+  const [isEnteringStartRight, setIsEnteringStartRight] = useState(false);
   const [carouselIndex, setCarouselIndex] = useState(0);
+
+  const handleNavigateToStartRight = () => {
+    if (isEnteringStartRight) return;
+    setIsEnteringStartRight(true);
+    setTimeout(() => {
+      navigate('/startright');
+    }, 220);
+  };
 
   useEffect(() => {
     const dismissed = sessionStorage.getItem('startright_2027_popup_dismissed');
@@ -416,14 +425,29 @@ function Home() {
       />
 
       <div className="min-h-screen bg-[#FAF8F5] text-stone-900 font-montserrat selection:bg-[#F6841F] selection:text-white overflow-hidden">
+        <AnimatePresence>
+          {isEnteringStartRight && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="fixed inset-0 z-50 bg-[#FAF6F4] pointer-events-none"
+            />
+          )}
+        </AnimatePresence>
+
         {/* Featured StartRight 2027 Hero & Metrics Strip */}
         <StartRightHero
           clientCount={clientCount}
+          startDateLabel="February 2027"
           fadeToColor="#FAF8F5"
+          description="Your 2027 wellness reset with Registered Dietitian Nana Ama Dwamena—starting February 2027."
           primaryLabel="Join StartRight 2027"
           secondaryLabel="Explore the 8-Week Program"
-          onPrimaryClick={() => navigate('/startright')}
-          onSecondaryClick={() => navigate('/startright')}
+          showTrustPills={false}
+          onPrimaryClick={handleNavigateToStartRight}
+          onSecondaryClick={handleNavigateToStartRight}
         />
 
         <div className="container mx-auto px-6 lg:px-12 pt-8 lg:pt-12">

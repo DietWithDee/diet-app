@@ -40,7 +40,7 @@ import startRightTrustImg from '../../assets/startright/StartRight3.jpg';
 const DEFAULT_COHORT_CONFIG = {
   isOpen: true,
   cohortName: 'StartRight 2027 Cohort',
-  startDateLabel: 'January 2027',
+  startDateLabel: 'February 2027',
   priceGhs: 2000,
   durationWeeks: 8,
   spotsTotal: 30
@@ -123,7 +123,7 @@ const TRUST_REASONS = [
     icon: HeartHandshake,
     badgeBg: 'bg-[#FCECEF] text-[#B84462]',
     title: 'Personal warmth + serious accountability',
-    desc: 'We celebrate your progress, troubleshoot tough weeks fast, and make sure January energy turns into permanent 2027 habits.'
+    desc: 'We celebrate your progress, troubleshoot tough weeks fast, and make sure New Year energy turns into permanent 2027 habits.'
   }
 ];
 
@@ -418,7 +418,12 @@ function StartRight() {
         url="https://dietwithdee.org/startright"
       />
 
-      <div className="min-h-screen bg-[#FAF6F4] text-[#13261E] font-montserrat selection:bg-[#F6841F] selection:text-white overflow-x-hidden">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+        className="min-h-screen bg-[#FAF6F4] text-[#13261E] font-montserrat selection:bg-[#F6841F] selection:text-white overflow-x-hidden"
+      >
         {/* ================================================================ */}
         {/* POST-PAYMENT VERIFICATION / WHATSAPP GROUP UNLOCK VIEW           */}
         {/* ================================================================ */}
@@ -579,7 +584,7 @@ function StartRight() {
                     What Your Spot Unlocks
                   </span>
                   <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#13261E] leading-[1.06]">
-                    Built to help you finish—not just start strong in January.
+                    Built to help you finish—not just start strong in the New Year.
                   </h2>
                   <p className="text-sm sm:text-base text-[#57504C] font-medium leading-relaxed">
                     Everything inside StartRight is structured around clarity, simplicity, and
@@ -673,7 +678,7 @@ function StartRight() {
                       </h2>
                       <p className="text-sm sm:text-base text-[#57504C] font-medium leading-relaxed">
                         You don&apos;t need another strict 7-day detox or generic meal sheet you
-                        abandon by mid-January. You need a qualified professional checking in on
+                        abandon by week two. You need a qualified professional checking in on
                         you, answering your real questions, and helping you build habits that fit
                         your actual life.
                       </p>
@@ -1208,7 +1213,7 @@ function StartRight() {
             </div>
           </>
         )}
-      </div>
+      </motion.div>
     </>
   );
 }
