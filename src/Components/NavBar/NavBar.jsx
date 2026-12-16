@@ -264,7 +264,7 @@ export default function NavBar() {
             ))}
             <li className="px-4 pt-2 pb-1">
               <NavLink
-                to="/wrapped"
+                to="/startright"
                 onClick={() => {
                   trigger("nudge")
                   setMenuOpen(false)
@@ -277,9 +277,9 @@ export default function NavBar() {
                   }`
                 }
               >
-                <span>2026 Wrapped</span>
+                <span>StartRight</span>
                 <span className="px-2 py-0.5 rounded-full bg-[#F6841F] text-white text-[10px] font-extrabold uppercase tracking-wider">
-                  New
+                  2027
                 </span>
               </NavLink>
             </li>

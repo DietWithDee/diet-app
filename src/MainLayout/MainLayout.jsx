@@ -35,6 +35,7 @@ import Survey from "../Pages/Survey/Survey";
 import SurveyEnded from "../Pages/Survey/SurveyEnded";
 import PlanPreview from "../Pages/Plans/PlanPreview";
 import Wrapped from "../Pages/Wrapped/Wrapped";
+import StartRight from "../Pages/StartRight/StartRight";
 
 // Inner component so usePageTracking can access the router context
 const AppRoutes = () => {
@@ -84,6 +85,10 @@ const AppRoutes = () => {
         <Route path="/unsubscribe" element={<Unsubscribe />} />
         <Route path="/wrapped" element={<Wrapped />} />
         <Route path="/Wrapped" element={<Wrapped />} />
+        <Route path="/startright" element={<StartRight />} />
+        <Route path="/Startright" element={<StartRight />} />
+        <Route path="/StartRight" element={<StartRight />} />
+        <Route path="/start-right" element={<StartRight />} />
         <Route path="*" element={<Error />} />
       </Routes>
       {!hideChrome && <Footer />}

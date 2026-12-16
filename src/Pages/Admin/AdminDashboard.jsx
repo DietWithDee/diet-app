@@ -16,7 +16,8 @@ import {
   ExternalLink, 
   LogOut, 
   RefreshCw, 
-  ShieldCheck
+  ShieldCheck,
+  Sparkles
 } from 'lucide-react';
 import { getArticles, getAllEmails, getAllUsers } from '../../firebaseUtils';
 import { useAuth } from '../../AuthContext';
@@ -29,6 +30,7 @@ import EventsManager from './components/EventsManager';
 import SubscribersPanel from './components/SubscribersPanel';
 import TestimonialAdmin from './components/TestimonialAdmin';
 import SurveysPanel from './components/SurveysPanel';
+import StartRightPanel from './components/StartRightPanel';
 import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { db } from '../../firebaseConfig';
 
@@ -59,6 +61,7 @@ const AdminDashboard = () => {
   const validTabs = useMemo(() => [
     'dashboard', 
     'bookings', 
+    'startright',
     'journey', 
     'articles', 
     'subscribers', 
@@ -292,6 +295,13 @@ const AdminDashboard = () => {
           badgeColor: 'bg-rose-500 text-white animate-pulse',
         },
         {
+          id: 'startright',
+          label: 'StartRight 2027',
+          icon: Sparkles,
+          badge: 'Cohort',
+          badgeColor: 'bg-[#F6841F] text-white',
+        },
+        {
           id: 'journey',
           label: 'User Journeys',
           icon: Users,
@@ -350,6 +360,8 @@ const AdminDashboard = () => {
         return { title: 'Clinical Dashboard', subtitle: 'Executive overview of appointments, patient progress, and community' };
       case 'bookings':
         return { title: 'Consultation Bookings', subtitle: 'Manage client bookings, health snapshots, and outreach' };
+      case 'startright':
+        return { title: 'StartRight 2027 Cohort', subtitle: 'Manage 8-week cohort enrollments, leads, and private WhatsApp group link' };
       case 'journey':
         return { title: 'User Journey Analytics', subtitle: 'Explore client health profiles, weight logs, and BMI progress' };
       case 'articles':
@@ -580,6 +592,10 @@ const AdminDashboard = () => {
               showNotification={showNotification} 
               highlightRef={refFromUrl} 
             />
+          </div>
+
+          <div className={activeTab === 'startright' ? 'block' : 'hidden'}>
+            <StartRightPanel showNotification={showNotification} />
           </div>
 
           <div className={activeTab === 'journey' ? 'block' : 'hidden'}>

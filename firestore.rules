@@ -86,6 +86,16 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    match /startRightRegistrations/{regId} {
+      // Written by verified server Cloud Functions, readable/manageable by Admin only
+      allow read, write: if isAdmin();
+    }
+
+    match /privateSettings/{settingId} {
+      // Admin-only secrets such as the private StartRight WhatsApp group invite link
+      allow read, write: if isAdmin();
+    }
+
     // Default deny for anything not explicitly specified above
     match /{document=**} {
       allow read, write: if false;

@@ -21,7 +21,8 @@ const routes = [
   "/privacy/",
   "/subscribe/",
   "/survey/",
-  "/wrapped/"
+  "/wrapped/",
+  "/startright/"
 ];
 
 const urls = routes.map(

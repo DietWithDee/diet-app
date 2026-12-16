@@ -8,10 +8,11 @@ import Dee from '../../assets/images/Dee1.webp';
 import heroBg from '../../assets/images/homeimg1.jpg';
 import fathersDayPromo from '../../assets/fathers_day_promo.png';
 import { X, Gift, ChevronRight, ChevronLeft, Calendar, CheckCircle2, ArrowRight } from 'lucide-react';
-import WrappedPopup from '../../Components/WrappedPopup';
 import { plans } from '../../utils/plansData';
 import { getAllEvents } from '../../firebaseEventsUtils';
 import { useClientCount } from '../../utils/clientStats';
+import StartRightPopup from '../../Components/StartRightPopup';
+import StartRightHero from '../../Components/StartRightHero';
 import carousel1 from '../../assets/carousel/1.jpg?url';
 import carousel2 from '../../assets/carousel/2.jpg?url';
 import carousel3 from '../../assets/carousel/3.jpg?url';
@@ -196,37 +197,41 @@ function Home() {
   const currentItem = lineup[activeLineupIndex] || lineup[0];
 
   const [showFathersDayPopup, setShowFathersDayPopup] = useState(false);
-  const [showWrappedPopup, setShowWrappedPopup] = useState(false);
+  const [showStartRightPopup, setShowStartRightPopup] = useState(false);
+  const [carouselIndex, setCarouselIndex] = useState(0);
 
   useEffect(() => {
-    const hasSeenWrapped = sessionStorage.getItem('hasSeenWrappedPopup');
-    if (!hasSeenWrapped) {
+    const dismissed = sessionStorage.getItem('startright_2027_popup_dismissed');
+    if (!dismissed) {
       const timer = setTimeout(() => {
-        setShowWrappedPopup(true);
-      }, 1200);
+        setShowStartRightPopup(true);
+      }, 1600);
       return () => clearTimeout(timer);
     }
     return undefined;
   }, []);
 
-  const handleCloseWrappedPopup = () => {
-    sessionStorage.setItem('hasSeenWrappedPopup', 'true');
-    setShowWrappedPopup(false);
+  const handleCloseStartRightPopup = () => {
+    sessionStorage.setItem('startright_2027_popup_dismissed', 'true');
+    setShowStartRightPopup(false);
   };
 
-  const handleOpenWrappedFromPopup = () => {
+  const handleOpenStartRightFromPopup = () => {
+    sessionStorage.setItem('startright_2027_popup_dismissed', 'true');
+    setShowStartRightPopup(false);
     try {
-      logEvent(analytics, 'select_promotion', {
-        promotion_id: 'wrapped_2026_popup',
-        promotion_name: 'DietWithDee 2026 Wrapped Popup',
-        location_id: 'homepage_popup'
-      });
-    } catch (err) {}
-    sessionStorage.setItem('hasSeenWrappedPopup', 'true');
-    setShowWrappedPopup(false);
-    navigate('/wrapped');
+      if (analytics) {
+        logEvent(analytics, 'select_promotion', {
+          promotion_id: 'startright_2027_popup',
+          promotion_name: 'StartRight 2027 Cohort Popup',
+          location_id: 'homepage_popup'
+        });
+      }
+    } catch (err) {
+      console.warn('Analytics logging failed:', err);
+    }
+    navigate('/startright');
   };
-  const [carouselIndex, setCarouselIndex] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -411,7 +416,17 @@ function Home() {
       />
 
       <div className="min-h-screen bg-[#FAF8F5] text-stone-900 font-montserrat selection:bg-[#F6841F] selection:text-white overflow-hidden">
-        <div className="container mx-auto px-6 lg:px-12 pt-16 lg:pt-20">
+        {/* Featured StartRight 2027 Hero & Metrics Strip */}
+        <StartRightHero
+          clientCount={clientCount}
+          fadeToColor="#FAF8F5"
+          primaryLabel="Join StartRight 2027"
+          secondaryLabel="Explore the 8-Week Program"
+          onPrimaryClick={() => navigate('/startright')}
+          onSecondaryClick={() => navigate('/startright')}
+        />
+
+        <div className="container mx-auto px-6 lg:px-12 pt-8 lg:pt-12">
           {/* Hero Section */}
           <div className="flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-16">
             {/* Left: Text Content */}
@@ -844,10 +859,10 @@ function Home() {
         </div>
       </div>
 
-      <WrappedPopup
-        isOpen={showWrappedPopup}
-        onClose={handleCloseWrappedPopup}
-        onOpenWrapped={handleOpenWrappedFromPopup}
+      <StartRightPopup
+        isOpen={showStartRightPopup}
+        onClose={handleCloseStartRightPopup}
+        onOpenStartRight={handleOpenStartRightFromPopup}
       />
 
       {/* Commented out Father's Day popup modal for future reusability

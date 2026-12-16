@@ -659,8 +659,9 @@ exports.onUserCreated = onDocumentCreated(
 );
 
 // Allowed callback origins for Paystack redirect
-const resolveCallbackUrl = (origin) => {
-    const fallback = "https://dietwithdee.org/paymentSuccess";
+const resolveCallbackUrl = (origin, callbackPath = "/paymentSuccess") => {
+    const safePath = typeof callbackPath === "string" && callbackPath.startsWith("/") ? callbackPath : "/paymentSuccess";
+    const fallback = `https://dietwithdee.org${safePath}`;
     if (!origin || typeof origin !== "string") return fallback;
     try {
         const parsed = new URL(origin);
@@ -668,7 +669,7 @@ const resolveCallbackUrl = (origin) => {
         const isAllowedProd = parsed.protocol === "https:" && (host === "dietwithdee.org" || host === "www.dietwithdee.org");
         const isAllowedLocal = (parsed.protocol === "http:" || parsed.protocol === "https:") && (host === "localhost" || host === "127.0.0.1");
         if (isAllowedProd || isAllowedLocal) {
-            return `${parsed.origin}/paymentSuccess`;
+            return `${parsed.origin}${safePath}`;
         }
     } catch {
         // Invalid origin string falls back to production callback
@@ -677,10 +678,11 @@ const resolveCallbackUrl = (origin) => {
 };
 
 const CONSULTATION_TIER_PRICING = {
-    initial: { amountPesewas: 80000, consultationType: "initial", isOntrack: false },
-    followup: { amountPesewas: 40000, consultationType: "followup", isOntrack: false },
-    ontrack_initial: { amountPesewas: 60000, consultationType: "initial", isOntrack: true },
-    ontrack_followup: { amountPesewas: 30000, consultationType: "followup", isOntrack: true }
+    initial: { amountPesewas: 80000, consultationType: "initial", isOntrack: false, callbackPath: "/paymentSuccess" },
+    followup: { amountPesewas: 40000, consultationType: "followup", isOntrack: false, callbackPath: "/paymentSuccess" },
+    ontrack_initial: { amountPesewas: 60000, consultationType: "initial", isOntrack: true, callbackPath: "/paymentSuccess" },
+    ontrack_followup: { amountPesewas: 30000, consultationType: "followup", isOntrack: true, callbackPath: "/paymentSuccess" },
+    startright: { amountPesewas: 200000, consultationType: "startright", isOntrack: false, isStartRight: true, callbackPath: "/startright" }
 };
 
 // 4.9. Initialize Paystack Checkout directly so clients don't fill a second form on Paystack
@@ -724,14 +726,19 @@ exports.initializePaystackTransaction = onCall(
             name: cleanName,
             email: cleanEmail,
             phone: cleanPhone,
+            goal: typeof formData.goal === "string" ? formData.goal.trim() : "",
             message: typeof formData.message === "string" ? formData.message.trim() : "",
             scheduledDate: typeof formData.scheduledDate === "string" ? formData.scheduledDate : "",
             scheduledTime: typeof formData.scheduledTime === "string" ? formData.scheduledTime : "",
             consultationType: tierConfig.consultationType,
-            ...(tierConfig.isOntrack ? { isOntrack: true, source: "ontrack" } : { source: "contact_us" })
+            ...(tierConfig.isStartRight
+                ? { isStartRight: true, source: "startright", cohort: "2027-Q1" }
+                : tierConfig.isOntrack
+                ? { isOntrack: true, source: "ontrack" }
+                : { source: "contact_us" })
         };
 
-        const callbackUrl = resolveCallbackUrl(callbackOrigin);
+        const callbackUrl = resolveCallbackUrl(callbackOrigin, tierConfig.callbackPath);
 
         try {
             const response = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -782,6 +789,22 @@ exports.initializePaystackTransaction = onCall(
                     uid: request.auth?.uid || null,
                     createdAt: admin.firestore.FieldValue.serverTimestamp()
                 });
+                if (tierConfig.isStartRight) {
+                    await db.collection("startRightRegistrations").doc(reference).set({
+                        name: cleanName,
+                        email: cleanEmail,
+                        phone: cleanPhone,
+                        goal: sanitizedFormData.goal || "General 2027 Health Goals",
+                        notes: sanitizedFormData.message || "",
+                        status: "pending_payment",
+                        amount: tierConfig.amountPesewas / 100,
+                        paystackReference: reference,
+                        cohort: "2027-Q1",
+                        uid: request.auth?.uid || null,
+                        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+                        createdAtIso: new Date().toISOString()
+                    }, { merge: true });
+                }
             } catch (pendingErr) {
                 console.warn(`Non-blocking warning saving pendingBookings/${reference}:`, pendingErr.message);
             }
@@ -1733,5 +1756,230 @@ exports.recordKnowYourBodyCheck = onCall(
             console.error(`Error dispatching KnowYourBody summary email to ${cleanEmail}:`, emailErr);
             return { success: true, logId: logDocId, resultsEmailSent: false };
         }
+    }
+);
+
+// 15. StartRight 2027 Cohort: Register Interest (lead capture without payment yet)
+exports.registerStartRightInterest = onCall(async (request) => {
+    const { name, email, phone, goal, notes } = request.data || {};
+    const cleanName = typeof name === "string" ? name.trim() : "";
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const cleanPhone = typeof phone === "string" ? phone.trim() : "";
+    const cleanGoal = typeof goal === "string" ? goal.trim() : "";
+    const cleanNotes = typeof notes === "string" ? notes.trim().slice(0, 600) : "";
+
+    if (!cleanName || !cleanEmail || !/^\S+@\S+\.\S+$/.test(cleanEmail) || !cleanPhone) {
+        throw new HttpsError("invalid-argument", "Please enter your full name, a valid email, and your WhatsApp/phone number.");
+    }
+
+    const firestoreDb = admin.firestore();
+    const nowIso = new Date().toISOString();
+    const docId = `interest_${cleanEmail.replace(/[^a-z0-9]/g, "_")}`;
+
+    const existing = await firestoreDb.collection("startRightRegistrations").doc(docId).get();
+    if (existing.exists && existing.data()?.status === "paid") {
+        return { success: true, alreadyPaid: true, id: docId };
+    }
+
+    await firestoreDb.collection("startRightRegistrations").doc(docId).set({
+        name: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone,
+        goal: cleanGoal || "General 2027 Health Goals",
+        notes: cleanNotes,
+        status: "interested",
+        amount: 2000,
+        cohort: "2027-Q1",
+        uid: request.auth?.uid || null,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: existing.exists ? existing.data()?.createdAt || admin.firestore.FieldValue.serverTimestamp() : admin.firestore.FieldValue.serverTimestamp(),
+        createdAtIso: existing.exists ? existing.data()?.createdAtIso || nowIso : nowIso
+    }, { merge: true });
+
+    // Also capture into newsletter emails collection cleanly
+    try {
+        await firestoreDb.collection("emails").doc(cleanEmail).set({
+            email: cleanEmail,
+            name: cleanName,
+            source: "startright",
+            sources: admin.firestore.FieldValue.arrayUnion("startright"),
+            startRightInterest: true,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: admin.firestore.Timestamp.now()
+        }, { merge: true });
+    } catch (e) {
+        console.warn("Non-blocking StartRight email sync warning:", e.message);
+    }
+
+    return { success: true, id: docId };
+});
+
+// 16. StartRight 2027 Cohort: Verify Paystack Payment Server-Side, Confirm Enrollment & Unlock Private WhatsApp Group
+exports.completeStartRightEnrollment = onCall(
+    { secrets: ["PAYSTACK_SECRET_KEY", "RESEND_API_KEY"] },
+    async (request) => {
+        const reference = typeof request.data?.reference === "string" ? request.data.reference.trim() : "";
+        if (!reference) {
+            throw new HttpsError("invalid-argument", "Missing payment reference.");
+        }
+
+        const secretKey = process.env.PAYSTACK_SECRET_KEY;
+        if (!secretKey) {
+            throw new HttpsError("internal", "Paystack secret key is not configured.");
+        }
+
+        const response = await fetch(
+            `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+            {
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${secretKey}`,
+                    "Content-Type": "application/json"
+                }
+            }
+        );
+
+        if (!response.ok) {
+            throw new HttpsError("unavailable", "Could not verify payment with Paystack right now. Please retry.");
+        }
+
+        const paystackJson = await response.json();
+        const tx = paystackJson?.data;
+        if (!paystackJson?.status || tx?.status !== "success") {
+            return { success: false, message: paystackJson?.message || "Payment has not been completed." };
+        }
+
+        if ((tx.amount || 0) < 200000) {
+            return { success: false, message: "Verified amount does not match the GH₵ 2,000 StartRight cohort fee." };
+        }
+
+        const firestoreDb = admin.firestore();
+        const regRef = firestoreDb.collection("startRightRegistrations").doc(reference);
+        const [existingSnap, pendingSnap, privateSnap, publicSnap] = await Promise.all([
+            regRef.get(),
+            firestoreDb.collection("pendingBookings").doc(reference).get(),
+            firestoreDb.collection("privateSettings").doc("startright").get(),
+            firestoreDb.collection("settings").doc("startright").get()
+        ]);
+
+        const metaForm = tx.metadata?.formData || {};
+        const pendingForm = pendingSnap.exists ? pendingSnap.data()?.formData || {} : {};
+        const existingData = existingSnap.exists ? existingSnap.data() || {} : {};
+
+        const cleanEmail = (metaForm.email || pendingForm.email || existingData.email || tx.customer?.email || "").trim().toLowerCase();
+        const cleanName = (metaForm.name || pendingForm.name || existingData.name || (cleanEmail ? cleanEmail.split("@")[0] : "Cohort Member")).trim();
+        const cleanPhone = (metaForm.phone || pendingForm.phone || existingData.phone || "").trim();
+        const cleanGoal = (metaForm.goal || pendingForm.goal || existingData.goal || "2027 Health Goals").trim();
+        const cleanNotes = (metaForm.message || pendingForm.message || existingData.notes || "").trim();
+        const amountGhs = Math.round((tx.amount || 200000) / 100);
+        const nowIso = new Date().toISOString();
+
+        const privateData = privateSnap.exists ? privateSnap.data() || {} : {};
+        const publicData = publicSnap.exists ? publicSnap.data() || {} : {};
+        const isWeightGain = cleanGoal.toLowerCase().includes("gain");
+        const weightLossUrl = typeof privateData.weightLossWhatsappUrl === "string" ? privateData.weightLossWhatsappUrl.trim() : "";
+        const weightGainUrl = typeof privateData.weightGainWhatsappUrl === "string" ? privateData.weightGainWhatsappUrl.trim() : "";
+        const legacyUrl = typeof privateData.whatsappGroupUrl === "string" ? privateData.whatsappGroupUrl.trim() : "";
+        const whatsappGroupUrl = (isWeightGain ? weightGainUrl : weightLossUrl) || legacyUrl;
+        const whatsappGroupLabel = isWeightGain ? "Weight Gain" : "Weight Loss";
+        const cohortName = publicData.cohortName || "StartRight 2027 Cohort";
+        const startDateLabel = publicData.startDateLabel || "January 2027";
+
+        const enrollmentRecord = {
+            name: cleanName,
+            email: cleanEmail,
+            phone: cleanPhone,
+            goal: cleanGoal,
+            notes: cleanNotes,
+            status: "paid",
+            amount: amountGhs,
+            paystackReference: reference,
+            paymentChannel: tx.channel || "paystack",
+            paidAt: tx.paid_at || nowIso,
+            cohort: "2027-Q1",
+            uid: request.auth?.uid || existingData.uid || pendingSnap.data()?.uid || null,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: existingData.createdAt || admin.firestore.FieldValue.serverTimestamp(),
+            createdAtIso: existingData.createdAtIso || nowIso
+        };
+
+        await regRef.set(enrollmentRecord, { merge: true });
+
+        // Upgrade any earlier interest-only record for the same email so Admin stays clean
+        if (cleanEmail) {
+            const interestDocId = `interest_${cleanEmail.replace(/[^a-z0-9]/g, "_")}`;
+            const interestRef = firestoreDb.collection("startRightRegistrations").doc(interestDocId);
+            const interestSnap = await interestRef.get();
+            if (interestSnap.exists) {
+                await interestRef.delete().catch(() => {});
+            }
+
+            await firestoreDb.collection("emails").doc(cleanEmail).set({
+                email: cleanEmail,
+                name: cleanName,
+                source: "startright",
+                sources: admin.firestore.FieldValue.arrayUnion("startright"),
+                startRightPaid: true,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                createdAt: admin.firestore.Timestamp.now()
+            }, { merge: true }).catch(() => {});
+        }
+
+        // Send confirmation email with WhatsApp group link once per paid enrollment
+        const resendApiKey = process.env.RESEND_API_KEY;
+        if (resendApiKey && !existingData.confirmationEmailSent && cleanEmail) {
+            try {
+                const resend = new Resend(resendApiKey);
+                const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+                const ctaBlock = whatsappGroupUrl
+                    ? `<p style="margin:24px 0;"><a href="${esc(whatsappGroupUrl)}" style="display:inline-block;background:#1F4E36;color:#ffffff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:700;font-size:14px;">Join the StartRight ${esc(whatsappGroupLabel)} WhatsApp Group &rarr;</a></p>`
+                    : `<p style="margin:18px 0;color:#44403c;">Nana Ama will send your private StartRight ${esc(whatsappGroupLabel)} WhatsApp group invite directly to your WhatsApp number shortly.</p>`;
+
+                const clientHtml = `
+                <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:28px;background:#FAF8F5;color:#1c1917;border-radius:16px;">
+                  <p style="font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#166534;margin:0 0 8px;">DIETWITHDEE · ${esc(cohortName)}</p>
+                  <h1 style="font-family:Georgia,serif;font-size:28px;margin:0 0 14px;color:#1c1917;">Welcome to StartRight 2027, ${esc(cleanName)}!</h1>
+                  <p style="font-size:15px;line-height:1.65;color:#44403c;">Your payment of <strong>GH&#8373; ${amountGhs}</strong> is confirmed (Ref: <code>${esc(reference)}</code>). You are officially locked in for our 8-week cohort starting <strong>${esc(startDateLabel)}</strong> with weekly check-ins and coaching calls.</p>
+                  ${ctaBlock}
+                  <p style="font-size:13px;color:#78716c;margin-top:24px;">Questions? Reply to this email or message us on WhatsApp at (+233) 59 233 0870.</p>
+                </div>`;
+
+                await resend.emails.send({
+                    from: "Nana Ama from Diet With Dee <hello@mail.dietwithdee.org>",
+                    to: [cleanEmail],
+                    subject: `You're in! Welcome to ${cohortName} 🌿`,
+                    html: clientHtml
+                });
+
+                await resend.emails.send({
+                    from: "DietWithDee Alerts <hello@mail.dietwithdee.org>",
+                    to: ["dietwdee@gmail.com"],
+                    subject: `New StartRight 2027 Enrollment: ${cleanName} (GH₵ ${amountGhs})`,
+                    html: `<p><strong>${esc(cleanName)}</strong> (${esc(cleanEmail)} · ${esc(cleanPhone)}) just paid <strong>GH&#8373; ${amountGhs}</strong> for StartRight 2027.<br/>Goal: ${esc(cleanGoal)}<br/>Notes: ${esc(cleanNotes || "None")}<br/>Ref: <code>${esc(reference)}</code></p>`
+                });
+
+                await regRef.set({ confirmationEmailSent: true }, { merge: true });
+                await recordTransactionalSent(firestoreDb, 2);
+            } catch (mailErr) {
+                console.error("Non-blocking StartRight confirmation email error:", mailErr);
+            }
+        }
+
+        return {
+            success: true,
+            enrollment: {
+                name: cleanName,
+                email: cleanEmail,
+                phone: cleanPhone,
+                goal: cleanGoal,
+                amount: amountGhs,
+                reference,
+                cohortName,
+                startDateLabel,
+                whatsappGroupLabel
+            },
+            whatsappGroupUrl,
+            whatsappGroupLabel
+        };
     }
 );

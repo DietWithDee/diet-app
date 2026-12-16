@@ -27,6 +27,7 @@ const ROUTES = [
   "/subscribe/",
   "/survey/",
   "/wrapped/",
+  "/startright/",
 ];
 
 function outPathFor(route) {
