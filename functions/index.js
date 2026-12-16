@@ -1503,6 +1503,9 @@ exports.getMyCarePortal = onCall(async (request) => {
         const assessmentLogQueries = [
             firestoreDb.collection("knowYourBodyLogs").where("uid", "==", uid).get()
         ];
+        const startRightQueries = [
+            firestoreDb.collection("startRightRegistrations").where("uid", "==", uid).get()
+        ];
 
         if (emailVerified && cleanEmail) {
             bookingQueries.push(
@@ -1516,6 +1519,9 @@ exports.getMyCarePortal = onCall(async (request) => {
             assessmentLogQueries.push(
                 firestoreDb.collection("knowYourBodyLogs").where("emailLower", "==", cleanEmail).get()
             );
+            startRightQueries.push(
+                firestoreDb.collection("startRightRegistrations").where("email", "==", cleanEmail).get()
+            );
             if (rawEmail && rawEmail !== cleanEmail) {
                 bookingQueries.push(
                     firestoreDb.collection("bookings").where("email", "==", rawEmail).get()
@@ -1523,30 +1529,88 @@ exports.getMyCarePortal = onCall(async (request) => {
                 inquiryQueries.push(
                     firestoreDb.collection("inquiries").where("email", "==", rawEmail).get()
                 );
+                startRightQueries.push(
+                    firestoreDb.collection("startRightRegistrations").where("email", "==", rawEmail).get()
+                );
             }
         }
 
-        // Also fetch any bookings explicitly linked by Paystack reference on users/{uid}
+        // Also fetch any bookings or StartRight enrollments explicitly linked by Paystack reference on users/{uid}
         const userDoc = await firestoreDb.collection("users").doc(uid).get();
         const linkedRefs = Array.isArray(userDoc.data()?.linkedBookingRefs)
             ? userDoc.data().linkedBookingRefs.filter((r) => typeof r === "string" && r.trim())
+            : [];
+        const linkedStartRightRefs = Array.isArray(userDoc.data()?.linkedStartRightRefs)
+            ? userDoc.data().linkedStartRightRefs.filter((r) => typeof r === "string" && r.trim())
             : [];
 
         linkedRefs.forEach((ref) => {
             bookingQueries.push(firestoreDb.collection("bookings").doc(ref.trim()).get());
         });
+        linkedStartRightRefs.forEach((ref) => {
+            startRightQueries.push(firestoreDb.collection("startRightRegistrations").doc(ref.trim()).get());
+        });
 
-        const [bookingSnaps, inquirySnaps, assessmentLogSnaps] = await Promise.all([
+        const [bookingSnaps, inquirySnaps, assessmentLogSnaps, startRightSnaps] = await Promise.all([
             Promise.all(bookingQueries),
             Promise.all(inquiryQueries),
-            Promise.all(assessmentLogQueries)
+            Promise.all(assessmentLogQueries),
+            Promise.all(startRightQueries)
         ]);
+
+        // Resolve best StartRight record (paid takes precedence over interested)
+        const srMap = new Map();
+        startRightSnaps.forEach((snap) => {
+            if (snap && Array.isArray(snap.docs)) {
+                snap.docs.forEach((d) => {
+                    if (d.exists) srMap.set(d.id, { id: d.id, ...d.data() });
+                });
+            } else if (snap && snap.exists) {
+                srMap.set(snap.id, { id: snap.id, ...snap.data() });
+            }
+        });
+        const srRecords = Array.from(srMap.values());
+        const paidSr = srRecords.find((r) => r.status === "paid");
+        const interestedSr = srRecords.find((r) => r.status === "interested" || r.status === "pending_payment");
+        const chosenSr = paidSr || interestedSr || null;
+
+        let startRight = null;
+        if (chosenSr) {
+            const [publicSnap, privateSnap] = await Promise.all([
+                firestoreDb.collection("settings").doc("startright").get(),
+                chosenSr.status === "paid"
+                    ? firestoreDb.collection("privateSettings").doc("startright").get()
+                    : Promise.resolve(null)
+            ]);
+            const publicData = publicSnap.exists ? publicSnap.data() || {} : {};
+            const privateData = privateSnap && privateSnap.exists ? privateSnap.data() || {} : {};
+            const goalStr = typeof chosenSr.goal === "string" && chosenSr.goal.trim() ? chosenSr.goal.trim() : "2027 Health Goals";
+            const isWeightGain = goalStr.toLowerCase().includes("gain");
+            const trackLabel = isWeightGain ? "Weight Gain" : "Weight Loss";
+            const whatsappGroupUrl = chosenSr.status === "paid"
+                ? ((isWeightGain ? privateData.weightGainWhatsappUrl : privateData.weightLossWhatsappUrl) || privateData.whatsappGroupUrl || "").trim()
+                : "";
+
+            startRight = {
+                id: chosenSr.id,
+                status: chosenSr.status === "paid" ? "paid" : "interested",
+                cohortName: publicData.cohortName || "StartRight 2027 Cohort",
+                startDateLabel: publicData.startDateLabel || "February 2027",
+                goal: goalStr,
+                trackLabel,
+                reference: chosenSr.paystackReference || (chosenSr.status === "paid" ? chosenSr.id : ""),
+                amount: chosenSr.amount || 2000,
+                paidAt: chosenSr.paidAt || chosenSr.createdAtIso || null,
+                ...(chosenSr.status === "paid" ? { whatsappGroupUrl } : {})
+            };
+        }
 
         return {
             success: true,
             bookings: mergeDocsById(bookingSnaps, sanitizePortalBooking),
             inquiries: mergeDocsById(inquirySnaps, sanitizePortalInquiry),
-            emailAssessments: mergeDocsById(assessmentLogSnaps, sanitizePortalAssessment)
+            emailAssessments: mergeDocsById(assessmentLogSnaps, sanitizePortalAssessment),
+            startRight
         };
     } catch (error) {
         console.error(`Error loading My Care Portal for ${uid}:`, error);
@@ -1592,7 +1656,55 @@ exports.linkBookingByReference = onCall(async (request) => {
         }
 
         if (!bookingDoc.exists) {
-            return { success: false, message: "No confirmed booking matches that reference code." };
+            // Also check StartRight paid enrollments by Paystack reference
+            const srDoc = await firestoreDb.collection("startRightRegistrations").doc(cleanRef).get();
+            if (srDoc.exists && srDoc.data()?.status === "paid") {
+                const srData = srDoc.data() || {};
+                const storedDigits = typeof srData.phone === "string" ? srData.phone.replace(/\D/g, "") : "";
+                if (!storedDigits || storedDigits.slice(-4) !== cleanPhoneLast4) {
+                    return { success: false, message: "The phone digits did not match that StartRight enrollment." };
+                }
+
+                await srDoc.ref.update({
+                    uid,
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+
+                await firestoreDb.collection("users").doc(uid).set({
+                    ...(cleanEmail ? { email: cleanEmail } : {}),
+                    linkedStartRightRefs: admin.firestore.FieldValue.arrayUnion(srDoc.id),
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+
+                const [publicSnap, privateSnap] = await Promise.all([
+                    firestoreDb.collection("settings").doc("startright").get(),
+                    firestoreDb.collection("privateSettings").doc("startright").get()
+                ]);
+                const publicData = publicSnap.exists ? publicSnap.data() || {} : {};
+                const privateData = privateSnap.exists ? privateSnap.data() || {} : {};
+                const goalStr = typeof srData.goal === "string" && srData.goal.trim() ? srData.goal.trim() : "2027 Health Goals";
+                const isWeightGain = goalStr.toLowerCase().includes("gain");
+                const trackLabel = isWeightGain ? "Weight Gain" : "Weight Loss";
+                const whatsappGroupUrl = ((isWeightGain ? privateData.weightGainWhatsappUrl : privateData.weightLossWhatsappUrl) || privateData.whatsappGroupUrl || "").trim();
+
+                return {
+                    success: true,
+                    startRight: {
+                        id: srDoc.id,
+                        status: "paid",
+                        cohortName: publicData.cohortName || "StartRight 2027 Cohort",
+                        startDateLabel: publicData.startDateLabel || "February 2027",
+                        goal: goalStr,
+                        trackLabel,
+                        reference: srData.paystackReference || srDoc.id,
+                        amount: srData.amount || 2000,
+                        paidAt: srData.paidAt || srData.createdAtIso || null,
+                        whatsappGroupUrl
+                    }
+                };
+            }
+
+            return { success: false, message: "No confirmed booking or StartRight enrollment matches that reference code." };
         }
 
         const data = bookingDoc.data() || {};

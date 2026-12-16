@@ -16,7 +16,9 @@ import {
   Activity,
   CheckCircle2,
   Loader2,
+  MessageCircle,
   MessageSquarePlus,
+  Sparkles,
   Star
 } from 'lucide-react';
 import SEO from '../../Components/SEO';
@@ -55,6 +57,7 @@ function MyJourney() {
   const [bookings, setBookings] = useState([]);
   const [inquiries, setInquiries] = useState([]);
   const [emailAssessments, setEmailAssessments] = useState([]);
+  const [startRight, setStartRight] = useState(null);
   const [portalLoading, setPortalLoading] = useState(false);
   const [portalError, setPortalError] = useState('');
 
@@ -81,6 +84,7 @@ function MyJourney() {
         setBookings(result.data.bookings || []);
         setInquiries(result.data.inquiries || []);
         setEmailAssessments(result.data.emailAssessments || []);
+        setStartRight(result.data.startRight || null);
       }
     } catch (err) {
       console.error('Failed to load consultation portal:', err);
@@ -97,6 +101,7 @@ function MyJourney() {
       setBookings([]);
       setInquiries([]);
       setEmailAssessments([]);
+      setStartRight(null);
       setPortalError('');
     }
   }, [user, loadCarePortal]);
@@ -149,6 +154,14 @@ function MyJourney() {
         setLinkFeedback({
           type: 'success',
           text: 'Booking linked to your account.'
+        });
+        setLinkRef('');
+        setLinkPhoneLast4('');
+      } else if (res.data?.success && res.data.startRight) {
+        setStartRight(res.data.startRight);
+        setLinkFeedback({
+          type: 'success',
+          text: 'StartRight 2027 enrollment linked to your account.'
         });
         setLinkRef('');
         setLinkPhoneLast4('');
@@ -348,6 +361,91 @@ function MyJourney() {
                 </button>
               </div>
             </div>
+
+            {/* SUBTLE STARTRIGHT 2027 COHORT TIE-IN (SHOWN ONLY FOR ENROLLED / INTERESTED MEMBERS) */}
+            {startRight && (
+              <section
+                aria-label="StartRight 2027 Cohort"
+                className={`rounded-2xl border p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                  startRight.status === 'paid'
+                    ? 'bg-[#143A28] text-white border-[#143A28]'
+                    : 'bg-white text-stone-900 border-stone-200/90'
+                }`}
+              >
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-[0.16em] ${
+                        startRight.status === 'paid'
+                          ? 'bg-white/15 text-[#F7D78C]'
+                          : 'bg-[#FCECEF] text-[#A83A57]'
+                      }`}
+                    >
+                      <Sparkles size={11} className="text-[#F6841F]" />
+                      <span>
+                        {startRight.status === 'paid' ? 'StartRight Member' : 'StartRight Interest Saved'}
+                      </span>
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                        startRight.status === 'paid'
+                          ? 'bg-emerald-900/70 text-emerald-100 border border-white/15'
+                          : 'bg-stone-100 text-stone-700'
+                      }`}
+                    >
+                      {startRight.trackLabel} Track · {startRight.startDateLabel}
+                    </span>
+                  </div>
+
+                  <h2
+                    className={`text-lg sm:text-xl font-serif-cormorant font-semibold ${
+                      startRight.status === 'paid' ? 'text-white' : 'text-stone-900'
+                    }`}
+                  >
+                    {startRight.cohortName}
+                  </h2>
+
+                  <p
+                    className={`text-xs sm:text-sm leading-relaxed ${
+                      startRight.status === 'paid' ? 'text-emerald-100/90' : 'text-stone-600'
+                    }`}
+                  >
+                    {startRight.status === 'paid'
+                      ? `Your spot is confirmed${startRight.reference ? ` (Ref: ${startRight.reference})` : ''}. Reopen your private ${startRight.trackLabel} WhatsApp cohort anytime below.`
+                      : `Your interest for the ${startRight.trackLabel} track is saved. Complete enrollment whenever you're ready to unlock your cohort WhatsApp group.`}
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+                  {startRight.status === 'paid' ? (
+                    <a
+                      href={
+                        startRight.whatsappGroupUrl ||
+                        `https://wa.me/233592330870?text=${encodeURIComponent(
+                          `Hello Dee! I'm enrolled in StartRight 2027 (${startRight.trackLabel}, Ref: ${startRight.reference || ''}) and need the WhatsApp group link.`
+                        )}`
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-5 py-2.5 rounded-full bg-[#F6841F] hover:bg-[#e17211] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+                    >
+                      <MessageCircle size={14} />
+                      <span>Open {startRight.trackLabel} WhatsApp</span>
+                      <ArrowRight size={13} />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/startright#enroll')}
+                      className="px-5 py-2.5 rounded-full bg-[#143A28] hover:bg-[#0f2d1f] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer border-none"
+                    >
+                      <span>Complete Enrollment</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
 
             {/* SECTION 1: SESSIONS WITH DEE */}
             <section className="space-y-4">
