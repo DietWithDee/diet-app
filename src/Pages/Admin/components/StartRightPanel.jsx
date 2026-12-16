@@ -449,6 +449,11 @@ const StartRightPanel = ({ showNotification }) => {
                           {reg.goal}
                         </span>
                       )}
+                      {!isPaid && reg.followUpSent && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-800 border border-sky-200/70">
+                          48h Follow-Up Sent
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-stone-600">
                       {reg.email} · {reg.phone || 'No phone'}

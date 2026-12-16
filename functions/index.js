@@ -336,6 +336,9 @@ exports.processMailQueueSchedule = onSchedule(
       const resend = new Resend(resendApiKey);
       const result = await processMailQueue(db, resend);
       console.log(`[processMailQueueSchedule] Cycle finished: ${result.processed} sent, remaining quota today: ${result.remainingQuota}`);
+
+      // Also dispatch gentle 48-hour follow-up emails for StartRight "interested" leads
+      await processStartRightInterestFollowUps(db, resend);
     } catch (error) {
       console.error("[processMailQueueSchedule] Error:", error);
     }
@@ -1781,6 +1784,20 @@ exports.registerStartRightInterest = onCall(async (request) => {
         return { success: true, alreadyPaid: true, id: docId };
     }
 
+    const paidSnap = await firestoreDb
+        .collection("startRightRegistrations")
+        .where("email", "==", cleanEmail)
+        .limit(5)
+        .get();
+    if (paidSnap.docs.some((d) => d.data()?.status === "paid")) {
+        return { success: true, alreadyPaid: true, id: docId };
+    }
+
+    const nowMs = Date.now();
+    const followUpDueAtMs = existing.exists && typeof existing.data()?.followUpDueAtMs === "number"
+        ? existing.data().followUpDueAtMs
+        : nowMs + 48 * 60 * 60 * 1000;
+
     await firestoreDb.collection("startRightRegistrations").doc(docId).set({
         name: cleanName,
         email: cleanEmail,
@@ -1791,6 +1808,8 @@ exports.registerStartRightInterest = onCall(async (request) => {
         amount: 2000,
         cohort: "2027-Q1",
         uid: request.auth?.uid || null,
+        followUpDueAtMs,
+        followUpSent: existing.exists ? Boolean(existing.data()?.followUpSent) : false,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         createdAt: existing.exists ? existing.data()?.createdAt || admin.firestore.FieldValue.serverTimestamp() : admin.firestore.FieldValue.serverTimestamp(),
         createdAtIso: existing.exists ? existing.data()?.createdAtIso || nowIso : nowIso
@@ -1983,3 +2002,150 @@ exports.completeStartRightEnrollment = onCall(
         };
     }
 );
+
+// 17. Helper: Automated 48-Hour Follow-Up Nudge for StartRight "Interested" Leads
+// Invoked hourly inside processMailQueueSchedule (uses zero extra Cloud Run instances).
+async function processStartRightInterestFollowUps(firestoreDb, resend) {
+    try {
+        const publicSnap = await firestoreDb.collection("settings").doc("startright").get();
+        const publicData = publicSnap.exists ? publicSnap.data() || {} : {};
+        if (publicData.isOpen === false) {
+            return { sent: 0, skipped: "cohort_closed" };
+        }
+
+        const cohortName = publicData.cohortName || "StartRight 2027 Cohort";
+        const startDateLabel = publicData.startDateLabel || "February 2027";
+        const priceGhs = Number(publicData.priceGhs) || 2000;
+        const durationWeeks = Number(publicData.durationWeeks) || 8;
+
+        const interestedSnap = await firestoreDb
+            .collection("startRightRegistrations")
+            .where("status", "==", "interested")
+            .get();
+
+        if (interestedSnap.empty) {
+            return { sent: 0 };
+        }
+
+        const nowMs = Date.now();
+        const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
+        const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[c]));
+
+        let sentCount = 0;
+
+        for (const docSnap of interestedSnap.docs) {
+            if (sentCount >= 20) break;
+
+            const data = docSnap.data() || {};
+            if (data.followUpSent) continue;
+
+            const email = typeof data.email === "string" ? data.email.trim().toLowerCase() : "";
+            if (!email || !/^\S+@\S+\.\S+$/.test(email)) continue;
+
+            let dueMs = typeof data.followUpDueAtMs === "number" ? data.followUpDueAtMs : null;
+            if (!dueMs) {
+                const createdMs = data.createdAt?.toMillis
+                    ? data.createdAt.toMillis()
+                    : (data.createdAtIso ? Date.parse(data.createdAtIso) : NaN);
+                if (!Number.isFinite(createdMs)) continue;
+                dueMs = createdMs + FORTY_EIGHT_HOURS_MS;
+            }
+            if (nowMs < dueMs) continue;
+
+            // Skip if this email has already completed payment under another doc
+            const emailMatches = await firestoreDb
+                .collection("startRightRegistrations")
+                .where("email", "==", email)
+                .limit(5)
+                .get();
+            if (emailMatches.docs.some((d) => d.data()?.status === "paid")) {
+                await docSnap.ref.set({
+                    followUpSent: true,
+                    followUpSkippedReason: "already_paid",
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+                continue;
+            }
+
+            const fullName = typeof data.name === "string" && data.name.trim() ? data.name.trim() : "there";
+            const firstName = fullName.split(/\s+/)[0];
+            const goal = typeof data.goal === "string" && data.goal.trim() ? data.goal.trim() : "2027 Health Goals";
+            const trackLabel = goal.toLowerCase().includes("gain") ? "Weight Gain" : "Weight Loss";
+            const perDay = Math.round(priceGhs / (durationWeeks * 7));
+
+            const html = `
+              <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1c1917;line-height:1.65;">
+                <div style="background:#FAF6F4;border:1px solid #e7e5e4;border-radius:20px;padding:30px 26px;">
+                  <p style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#194B35;font-weight:700;margin:0 0 10px;">
+                    ${esc(cohortName)} · Starts ${esc(startDateLabel)}
+                  </p>
+                  <h1 style="font-family:Georgia,serif;font-size:26px;margin:0 0 14px;color:#13261E;line-height:1.2;">
+                    Still thinking about StartRight, ${esc(firstName)}?
+                  </h1>
+                  <p style="margin:0 0 14px;">
+                    A couple of days ago, you registered your interest for our <strong>${esc(trackLabel)}</strong> track in StartRight 2027. I wanted to check in personally in case you had any questions before locking in your spot.
+                  </p>
+                  <p style="margin:0 0 12px;">
+                    Here is everything your one-time <strong>GH&#8373; ${priceGhs.toLocaleString()}</strong> (~GH&#8373; ${perDay}/day across the ${durationWeeks} intensive weeks) covers:
+                  </p>
+                  <ul style="margin:0 0 18px;padding-left:20px;color:#44403c;">
+                    <li style="margin-bottom:6px;"><strong>${durationWeeks} weekly live coaching calls &amp; check-ins</strong> directly with Registered Dietitian Nana Ama Dwamena</li>
+                    <li style="margin-bottom:6px;"><strong>Direct 1-on-1 feedback</strong> on your real Ghanaian meals, portions, and progress</li>
+                    <li style="margin-bottom:6px;"><strong>Tailored health &amp; meal plans</strong> matched to your ${esc(trackLabel)} goal</li>
+                    <li style="margin-bottom:6px;"><strong>Instant access to the private ${esc(trackLabel)} WhatsApp cohort</strong> + year-long community support</li>
+                  </ul>
+                  <p style="margin:24px 0 16px;">
+                    <a href="https://dietwithdee.org/startright#enroll" style="display:inline-block;background:#F6841F;color:#ffffff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:700;font-size:14px;">
+                      Complete Your StartRight Spot &rarr;
+                    </a>
+                  </p>
+                  <p style="font-size:13px;color:#57534e;margin:0 0 14px;">
+                    Have a quick question about schedules, MoMo payment, or whether StartRight fits your routine? Just reply to this email or <a href="https://wa.me/233592330870" style="color:#194B35;font-weight:700;">message Dee on WhatsApp</a>.
+                  </p>
+                  <p style="font-size:13px;color:#13261E;margin:16px 0 0;">
+                    Rooting for your best year yet,<br/><strong>Nana Ama (Dee)</strong><br/>Registered Dietitian · DietWithDee
+                  </p>
+                </div>
+                <p style="text-align:center;font-size:11px;color:#a8a29e;margin-top:16px;">
+                  Don&apos;t want StartRight updates? <a href="https://dietwithdee.org/unsubscribe?email=${encodeURIComponent(email)}" style="color:#78716c;">Unsubscribe</a>
+                </p>
+              </div>
+            `;
+
+            try {
+                await resend.emails.send({
+                    from: "Nana Ama from Diet With Dee <hello@mail.dietwithdee.org>",
+                    to: [email],
+                    subject: `Still thinking about StartRight 2027, ${firstName}?`,
+                    html
+                });
+
+                await docSnap.ref.set({
+                    followUpSent: true,
+                    followUpSentAt: admin.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+
+                sentCount += 1;
+            } catch (sendErr) {
+                console.error(`[StartRightFollowUp] Failed for ${email}:`, sendErr.message);
+            }
+        }
+
+        if (sentCount > 0) {
+            await recordTransactionalSent(firestoreDb, sentCount);
+            console.log(`[StartRightFollowUp] Sent ${sentCount} 48-hour follow-up email(s).`);
+        }
+
+        return { sent: sentCount };
+    } catch (err) {
+        console.error("[StartRightFollowUp] Non-blocking sweep error:", err);
+        return { sent: 0, error: err.message };
+    }
+}
