@@ -41,7 +41,8 @@ const DEFAULT_COHORT_CONFIG = {
   isOpen: true,
   cohortName: 'StartRight 2027 Cohort',
   startDateLabel: 'February 2027',
-  priceGhs: 2000,
+  priceGhs: 1200,
+  compareAtPriceGhs: 1500,
   durationWeeks: 8,
   spotsTotal: 30
 };
@@ -253,13 +254,13 @@ function StartRight() {
       const completeFn = httpsCallable(functions, 'completeStartRightEnrollment');
       const res = await completeFn({ reference });
       if (res.data?.success) {
-        setEnrollment(res.data.enrollment || { reference, amount: 2000 });
+        setEnrollment(res.data.enrollment || { reference, amount: 1200 });
         setWhatsappGroupUrl(res.data.whatsappGroupUrl || '');
         setVerifyStatus('confirmed');
         trigger('success');
         safeLogEvent('purchase', {
           transaction_id: reference,
-          value: res.data.enrollment?.amount || 2000,
+          value: res.data.enrollment?.amount || 1200,
           currency: 'GHS',
           items: [{ item_id: 'startright_2027', item_name: 'StartRight 2027 Cohort' }]
         });
@@ -338,7 +339,7 @@ function StartRight() {
 
     try {
       safeLogEvent('begin_checkout', {
-        value: cohortConfig.priceGhs || 2000,
+        value: cohortConfig.priceGhs || 1200,
         currency: 'GHS',
         items: [{ item_id: 'startright_2027', item_name: cohortConfig.cohortName }]
       });
@@ -402,7 +403,8 @@ function StartRight() {
     }
   };
 
-  const priceFormatted = (cohortConfig.priceGhs || 2000).toLocaleString();
+  const priceFormatted = (cohortConfig.priceGhs || 1200).toLocaleString();
+  const compareAtPriceFormatted = (cohortConfig.compareAtPriceGhs || 1500).toLocaleString();
   const fallbackWhatsAppUrl = `https://wa.me/233592330870?text=${encodeURIComponent(
     `Hello Dee! I just completed payment for StartRight 2027 (${enrollment?.whatsappGroupLabel || enrollment?.goal || 'Cohort'}, Ref: ${enrollment?.reference || ''}). Please add me to the StartRight WhatsApp group!`
   )}`;
@@ -412,7 +414,7 @@ function StartRight() {
     <>
       <SEO
         title="StartRight 2027 Cohort | 8-Week Nutrition Accountability Program"
-        description="Join StartRight, DietWithDee's 8-week New Year's cohort program for 2027. GH₵ 2,000 with weekly check-ins, live coaching calls, and dedicated Weight Loss & Weight Gain WhatsApp cohorts."
+        description="Join StartRight, DietWithDee's 8-week New Year's cohort program for 2027. Early Bird GH₵ 1,200 (regularly GH₵ 1,500) with weekly check-ins, live coaching calls, and dedicated Weight Loss & Weight Gain WhatsApp cohorts."
         keywords="StartRight 2027, DietWithDee Cohort, Ghana Dietitian Program, 8 Week Nutrition Accountability, Weight Loss Ghana, Weight Gain Ghana, Nana Ama Dwamena"
         image="https://dietwithdee.org/startright-og.jpg"
         url="https://dietwithdee.org/startright"
@@ -503,7 +505,7 @@ function StartRight() {
                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#EAF5EE] text-[#194B35] text-xs font-extrabold uppercase tracking-[0.16em]">
                       <Check size={14} />
                       <span>
-                        Payment Confirmed · GH₵ {(enrollment?.amount || 2000).toLocaleString()}
+                        Payment Confirmed · GH₵ {(enrollment?.amount || 1200).toLocaleString()}
                       </span>
                     </div>
                     <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-[#13261E] leading-[1.04]">
@@ -567,6 +569,7 @@ function StartRight() {
               durationWeeks={cohortConfig.durationWeeks}
               startDateLabel={cohortConfig.startDateLabel}
               priceFormatted={priceFormatted}
+              compareAtPriceFormatted={compareAtPriceFormatted}
               clientCount={clientCount}
               fadeToColor="#FAF6F4"
               onPrimaryClick={() => scrollToSection('enroll')}
@@ -898,15 +901,20 @@ function StartRight() {
                       </div>
                     </div>
 
-                    <div className="lg:text-right shrink-0 bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl px-6 py-4">
-                      <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-200">
-                        Full Cohort Fee
+                    <div className="lg:text-right shrink-0 bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl px-6 py-4 space-y-1">
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F6841F]/25 border border-[#F6841F]/40 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F7D78C]">
+                        Early Bird Discount
                       </div>
-                      <div className="text-3xl sm:text-4xl font-black text-[#F7D78C] leading-none mt-1">
-                        GH₵ {priceFormatted}
+                      <div className="flex items-baseline lg:justify-end gap-2.5 pt-0.5">
+                        <span className="text-base sm:text-lg font-bold text-emerald-200/65 line-through">
+                          GH₵ {compareAtPriceFormatted}
+                        </span>
+                        <span className="text-3xl sm:text-4xl font-black text-[#F7D78C] leading-none">
+                          GH₵ {priceFormatted}
+                        </span>
                       </div>
-                      <div className="text-xs font-medium text-emerald-100/90 mt-1.5">
-                        One-time payment · Instant group unlock
+                      <div className="text-xs font-medium text-emerald-100/90">
+                        One-time · Save GH₵ 300 · Instant group unlock
                       </div>
                     </div>
                   </div>

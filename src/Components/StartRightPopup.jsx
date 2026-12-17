@@ -96,7 +96,8 @@ const StartRightPopup = ({ isOpen, onClose, onOpenStartRight }) => {
                   <span>2 Goal Groups</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FDF5E4] text-[#9A6314]">
-                  <span>GH₵ 2,000</span>
+                  <span className="line-through opacity-60">GH₵ 1,500</span>
+                  <span className="font-extrabold">GH₵ 1,200 Early Bird</span>
                 </span>
               </div>
 

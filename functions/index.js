@@ -685,7 +685,7 @@ const CONSULTATION_TIER_PRICING = {
     followup: { amountPesewas: 40000, consultationType: "followup", isOntrack: false, callbackPath: "/paymentSuccess" },
     ontrack_initial: { amountPesewas: 60000, consultationType: "initial", isOntrack: true, callbackPath: "/paymentSuccess" },
     ontrack_followup: { amountPesewas: 30000, consultationType: "followup", isOntrack: true, callbackPath: "/paymentSuccess" },
-    startright: { amountPesewas: 200000, consultationType: "startright", isOntrack: false, isStartRight: true, callbackPath: "/startright" }
+    startright: { amountPesewas: 120000, consultationType: "startright", isOntrack: false, isStartRight: true, callbackPath: "/startright" }
 };
 
 // 4.9. Initialize Paystack Checkout directly so clients don't fill a second form on Paystack
@@ -1599,7 +1599,7 @@ exports.getMyCarePortal = onCall(async (request) => {
                 goal: goalStr,
                 trackLabel,
                 reference: chosenSr.paystackReference || (chosenSr.status === "paid" ? chosenSr.id : ""),
-                amount: chosenSr.amount || 2000,
+                amount: chosenSr.amount || 1200,
                 paidAt: chosenSr.paidAt || chosenSr.createdAtIso || null,
                 ...(chosenSr.status === "paid" ? { whatsappGroupUrl } : {})
             };
@@ -1697,7 +1697,7 @@ exports.linkBookingByReference = onCall(async (request) => {
                         goal: goalStr,
                         trackLabel,
                         reference: srData.paystackReference || srDoc.id,
-                        amount: srData.amount || 2000,
+                        amount: srData.amount || 1200,
                         paidAt: srData.paidAt || srData.createdAtIso || null,
                         whatsappGroupUrl
                     }
@@ -1917,7 +1917,7 @@ exports.registerStartRightInterest = onCall(async (request) => {
         goal: cleanGoal || "General 2027 Health Goals",
         notes: cleanNotes,
         status: "interested",
-        amount: 2000,
+        amount: 1200,
         cohort: "2027-Q1",
         uid: request.auth?.uid || null,
         followUpDueAtMs,
@@ -1980,8 +1980,8 @@ exports.completeStartRightEnrollment = onCall(
             return { success: false, message: paystackJson?.message || "Payment has not been completed." };
         }
 
-        if ((tx.amount || 0) < 200000) {
-            return { success: false, message: "Verified amount does not match the GH₵ 2,000 StartRight cohort fee." };
+        if ((tx.amount || 0) < 120000) {
+            return { success: false, message: "Verified amount does not match the GH₵ 1,200 StartRight Early Bird fee." };
         }
 
         const firestoreDb = admin.firestore();
@@ -2002,7 +2002,7 @@ exports.completeStartRightEnrollment = onCall(
         const cleanPhone = (metaForm.phone || pendingForm.phone || existingData.phone || "").trim();
         const cleanGoal = (metaForm.goal || pendingForm.goal || existingData.goal || "2027 Health Goals").trim();
         const cleanNotes = (metaForm.message || pendingForm.message || existingData.notes || "").trim();
-        const amountGhs = Math.round((tx.amount || 200000) / 100);
+        const amountGhs = Math.round((tx.amount || 120000) / 100);
         const nowIso = new Date().toISOString();
 
         const privateData = privateSnap.exists ? privateSnap.data() || {} : {};
@@ -2127,7 +2127,7 @@ async function processStartRightInterestFollowUps(firestoreDb, resend) {
 
         const cohortName = publicData.cohortName || "StartRight 2027 Cohort";
         const startDateLabel = publicData.startDateLabel || "February 2027";
-        const priceGhs = Number(publicData.priceGhs) || 2000;
+        const priceGhs = Number(publicData.priceGhs) || 1200;
         const durationWeeks = Number(publicData.durationWeeks) || 8;
 
         const interestedSnap = await firestoreDb
@@ -2204,7 +2204,7 @@ async function processStartRightInterestFollowUps(firestoreDb, resend) {
                     A couple of days ago, you registered your interest for our <strong>${esc(trackLabel)}</strong> track in StartRight 2027. I wanted to check in personally in case you had any questions before locking in your spot.
                   </p>
                   <p style="margin:0 0 12px;">
-                    Here is everything your one-time <strong>GH&#8373; ${priceGhs.toLocaleString()}</strong> (~GH&#8373; ${perDay}/day across the ${durationWeeks} intensive weeks) covers:
+                    Here is everything your Early Bird <strong>GH&#8373; ${priceGhs.toLocaleString()}</strong> <span style="text-decoration:line-through;color:#78716c;">GH&#8373; 1,500</span> (~GH&#8373; ${perDay}/day across the ${durationWeeks} intensive weeks) covers:
                   </p>
                   <ul style="margin:0 0 18px;padding-left:20px;color:#44403c;">
                     <li style="margin-bottom:6px;"><strong>${durationWeeks} weekly live coaching calls &amp; check-ins</strong> directly with Registered Dietitian Nana Ama Dwamena</li>

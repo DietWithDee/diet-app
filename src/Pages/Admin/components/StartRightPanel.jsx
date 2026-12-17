@@ -31,7 +31,7 @@ const DEFAULT_PUBLIC = {
   isOpen: true,
   cohortName: 'StartRight 2027 Cohort',
   startDateLabel: 'February 2027',
-  priceGhs: 2000,
+  priceGhs: 1200,
   durationWeeks: 8,
   spotsTotal: 30
 };
@@ -106,7 +106,7 @@ const StartRightPanel = ({ showNotification }) => {
             isOpen: Boolean(settings.isOpen),
             cohortName: String(settings.cohortName || DEFAULT_PUBLIC.cohortName).trim(),
             startDateLabel: String(settings.startDateLabel || DEFAULT_PUBLIC.startDateLabel).trim(),
-            priceGhs: Number(settings.priceGhs) || 2000,
+            priceGhs: Number(settings.priceGhs) || 1200,
             durationWeeks: Number(settings.durationWeeks) || 8,
             spotsTotal: Number(settings.spotsTotal) || 30,
             updatedAt: serverTimestamp()
@@ -136,7 +136,7 @@ const StartRightPanel = ({ showNotification }) => {
     try {
       await updateDoc(doc(db, 'startRightRegistrations', reg.id), {
         status: 'paid',
-        amount: reg.amount || settings.priceGhs || 2000,
+        amount: reg.amount || settings.priceGhs || 1200,
         paidAt: new Date().toISOString(),
         updatedAt: serverTimestamp()
       });
@@ -162,7 +162,7 @@ const StartRightPanel = ({ showNotification }) => {
     const paid = registrations.filter((r) => r.status === 'paid');
     const interested = registrations.filter((r) => r.status === 'interested');
     const pending = registrations.filter((r) => r.status === 'pending_payment');
-    const revenue = paid.reduce((sum, r) => sum + (Number(r.amount) || 2000), 0);
+    const revenue = paid.reduce((sum, r) => sum + (Number(r.amount) || 1200), 0);
     const weightLoss = paid.filter((r) => r.goal === 'Weight Loss').length;
     const weightGain = paid.filter((r) => r.goal === 'Weight Gain').length;
     return { paidCount: paid.length, interestedCount: interested.length, pendingCount: pending.length, revenue, weightLoss, weightGain };
@@ -336,7 +336,7 @@ const StartRightPanel = ({ showNotification }) => {
           </div>
 
           <p className="text-[11px] text-stone-500">
-            Stored in Admin-only <code>privateSettings/startright</code>. Members automatically receive the exact group link matching their selected goal (Weight Loss or Weight Gain) right after Paystack verifies their GH₵ 2,000 payment.
+            Stored in Admin-only <code>privateSettings/startright</code>. Members automatically receive the exact group link matching their selected goal (Weight Loss or Weight Gain) right after Paystack verifies their GH₵ 1,200 Early Bird payment.
           </p>
         </div>
 
@@ -442,7 +442,7 @@ const StartRightPanel = ({ showNotification }) => {
                             : 'bg-stone-100 text-stone-700'
                         }`}
                       >
-                        {isPaid ? `Paid · GH₵ ${(reg.amount || 2000).toLocaleString()}` : reg.status?.replace('_', ' ') || 'Interested'}
+                        {isPaid ? `Paid · GH₵ ${(reg.amount || 1200).toLocaleString()}` : reg.status?.replace('_', ' ') || 'Interested'}
                       </span>
                       {reg.goal && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-50 text-[#e07312] border border-orange-200/70">

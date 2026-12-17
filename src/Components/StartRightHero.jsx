@@ -24,7 +24,8 @@ const StartRightHero = ({
   cohortName = 'StartRight 2027 Cohort',
   durationWeeks = 8,
   startDateLabel = 'February 2027',
-  priceFormatted = '2,000',
+  priceFormatted = '1,200',
+  compareAtPriceFormatted = '1,500',
   clientCount = 731,
   fadeToColor = '#FAF6F4',
   description,
@@ -249,8 +250,9 @@ const StartRightHero = ({
               },
               {
                 stat: `GH₵ ${priceFormatted}`,
-                label: 'One-Time Access',
-                sub: 'Full 8-week cohort entry',
+                strikeStat: compareAtPriceFormatted ? `GH₵ ${compareAtPriceFormatted}` : '',
+                label: 'Early Bird Rate',
+                sub: 'Save GH₵ 300 · Full 8-week cohort',
                 bg: 'bg-[#FDF6E6]',
                 accent: 'text-[#9A6314]',
                 icon: Sparkles
@@ -268,10 +270,17 @@ const StartRightHero = ({
                     <Icon size={20} />
                   </div>
                   <div>
-                    <div
-                      className={`text-2xl sm:text-3xl font-black tracking-tight leading-none ${item.accent}`}
-                    >
-                      {item.stat}
+                    <div className="flex items-baseline flex-wrap gap-x-2 gap-y-1">
+                      <span
+                        className={`text-2xl sm:text-3xl font-black tracking-tight leading-none ${item.accent}`}
+                      >
+                        {item.stat}
+                      </span>
+                      {item.strikeStat && (
+                        <span className="text-xs sm:text-sm font-bold text-stone-400 line-through">
+                          {item.strikeStat}
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs sm:text-sm font-extrabold text-[#13261E] mt-1.5">
                       {item.label}

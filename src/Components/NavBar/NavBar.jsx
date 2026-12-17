@@ -74,7 +74,6 @@ export default function NavBar() {
     { path: '/blog', label: 'Blog' },
     { path: '/services', label: 'Services & Events' },
     { path: '/contactus', label: 'Book a Session' },
-    { path: '/ontrack', label: 'Special Diabetes booking' },
   ]
 
   return (
