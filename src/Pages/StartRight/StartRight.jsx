@@ -403,8 +403,10 @@ function StartRight() {
     }
   };
 
-  const priceFormatted = (cohortConfig.priceGhs || 1200).toLocaleString();
-  const compareAtPriceFormatted = (cohortConfig.compareAtPriceGhs || 1500).toLocaleString();
+  const effectivePrice = Number(cohortConfig.priceGhs) || 1200;
+  const rawCompareAt = Number(cohortConfig.compareAtPriceGhs) || 1500;
+  const priceFormatted = effectivePrice.toLocaleString();
+  const compareAtPriceFormatted = rawCompareAt > effectivePrice ? rawCompareAt.toLocaleString() : '';
   const fallbackWhatsAppUrl = `https://wa.me/233592330870?text=${encodeURIComponent(
     `Hello Dee! I just completed payment for StartRight 2027 (${enrollment?.whatsappGroupLabel || enrollment?.goal || 'Cohort'}, Ref: ${enrollment?.reference || ''}). Please add me to the StartRight WhatsApp group!`
   )}`;
@@ -712,6 +714,12 @@ function StartRight() {
                         );
                       })}
                     </div>
+
+                    <p className="text-xs sm:text-sm text-[#57504C] font-medium leading-relaxed px-1">
+                      <strong className="font-extrabold text-[#194B35]">Bonus:</strong> Finishers
+                      also get an invite to a special end-of-cohort meet-up with Dee to celebrate
+                      your 8-week wins together.
+                    </p>
                   </div>
                 </div>
               </motion.section>
@@ -843,16 +851,17 @@ function StartRight() {
                         lifestyle you actually enjoy.
                       </p>
                     </div>
+
+                    <p className="text-xs sm:text-sm text-[#57504C] font-medium leading-relaxed px-1">
+                      <strong className="font-extrabold text-[#194B35]">Bonus:</strong> Finishers
+                      also get an invite to a special end-of-cohort meet-up with Dee to celebrate
+                      your 8-week wins together.
+                    </p>
                   </div>
                 </div>
               </motion.section>
 
-              {/* 6. CLIENT SOCIAL PROOF */}
-              <section className="bg-white/80 rounded-[36px] border border-stone-200/75 p-6 sm:p-10 shadow-[0_14px_45px_-24px_rgba(19,38,30,0.1)]">
-                <TestimonialsCarousel id="startright-stories" />
-              </section>
-
-              {/* 7. ENROLLMENT & PAYMENT CARD */}
+              {/* 6. ENROLLMENT & PAYMENT CARD */}
               <section
                 id="enroll"
                 className="scroll-mt-24 bg-white rounded-[36px] border border-stone-200/85 shadow-[0_28px_80px_-30px_rgba(19,38,30,0.18)] overflow-hidden"
@@ -902,19 +911,23 @@ function StartRight() {
                     </div>
 
                     <div className="lg:text-right shrink-0 bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl px-6 py-4 space-y-1">
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F6841F]/25 border border-[#F6841F]/40 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F7D78C]">
-                        Early Bird Discount
-                      </div>
+                      {compareAtPriceFormatted && (
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F6841F]/25 border border-[#F6841F]/40 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F7D78C]">
+                          Early Bird Discount
+                        </div>
+                      )}
                       <div className="flex items-baseline lg:justify-end gap-2.5 pt-0.5">
-                        <span className="text-base sm:text-lg font-bold text-emerald-200/65 line-through">
-                          GH₵ {compareAtPriceFormatted}
-                        </span>
+                        {compareAtPriceFormatted && (
+                          <span className="text-base sm:text-lg font-bold text-emerald-200/65 line-through">
+                            GH₵ {compareAtPriceFormatted}
+                          </span>
+                        )}
                         <span className="text-3xl sm:text-4xl font-black text-[#F7D78C] leading-none">
                           GH₵ {priceFormatted}
                         </span>
                       </div>
                       <div className="text-xs font-medium text-emerald-100/90">
-                        One-time · Save GH₵ 300 · Instant group unlock
+                        One-time · {compareAtPriceFormatted ? 'Save GH₵ 300 · ' : ''}Instant group unlock
                       </div>
                     </div>
                   </div>
@@ -1156,6 +1169,11 @@ function StartRight() {
                     </div>
                   </form>
                 </div>
+              </section>
+
+              {/* 7. CLIENT SOCIAL PROOF (AFTER PRICE FORM) */}
+              <section className="bg-white/80 rounded-[36px] border border-stone-200/75 p-6 sm:p-10 shadow-[0_14px_45px_-24px_rgba(19,38,30,0.1)]">
+                <TestimonialsCarousel id="startright-stories" />
               </section>
 
               {/* 8. QUICK CONFIDENCE FAQ */}

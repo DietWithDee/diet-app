@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import SEO from '../../Components/SEO';
-import { Mail, Phone, MessageCircle } from 'lucide-react';
+import { Mail, Phone, MessageCircle, Sparkles } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import FullyBooked from '../FullyBooked/FullyBooked';
 import Offline from '../Offline/Offline';
@@ -65,7 +65,7 @@ const CONTACT_CARE_TIERS = {
     title: 'Custom & Specialist Care',
     shortDesc: 'Clinical conditions, families, or corporate',
     description:
-      'Need ongoing clinical nutrition care, family/couples coaching, or corporate wellness? Tell us what you need and our team will reply with a recommended structure and fee.',
+      'Need ongoing clinical nutrition care, family/couples coaching, or corporate wellness? Send a short note and our team will reply with a tailored plan and quote.',
     topics: [
       'Clinical / Medical Nutrition',
       'Family / Couples Plan',
@@ -75,7 +75,7 @@ const CONTACT_CARE_TIERS = {
     messagePlaceholder: 'Share your clinical goals, family size, or corporate event details...',
     callout: {
       title: 'Managing Type 2 diabetes or blood sugar?',
-      subtitle: 'Explore our specialized OnTrack Diabetes Care package (GH₵ 600 initial).',
+      subtitle: 'Explore our specialized OnTrack Diabetes Care package.',
       linkText: 'View OnTrack',
       to: '/ontrack'
     }
@@ -90,10 +90,6 @@ const ContactUs = () => {
   const [isOffline, setIsOffline] = useState(false);
   const [bookingSettings, setBookingSettings] = useState(null);
   const [showWhatsAppPopup, setShowWhatsAppPopup] = useState(false);
-  const [hasRevealedPricing, setHasRevealedPricing] = useState(() => {
-    const tierParam = new URLSearchParams(location.search).get('tier');
-    return Boolean(tierParam && ['initial', 'followup', 'custom'].includes(tierParam));
-  });
 
   const initialTier = (() => {
     const tierParam = new URLSearchParams(location.search).get('tier');
@@ -155,27 +151,27 @@ const ContactUs = () => {
         url="https://dietwithdee.org/contactUs"
       />
 
-      <div className="min-h-screen bg-[#FAF8F5] text-stone-900 font-montserrat pt-[76px] sm:pt-28 pb-28 selection:bg-[#F6841F] selection:text-white">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-8">
-          {/* 1. PRE-PRICING EDITORIAL WRITE-UP */}
-          <header className="space-y-2.5 sm:space-y-4">
-            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">
-              1-ON-1 CLINICAL NUTRITION
-            </p>
+      <div className="min-h-screen bg-[#FAF6F4] text-[#13261E] font-montserrat pt-[78px] sm:pt-28 pb-28 selection:bg-[#F6841F] selection:text-white">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 space-y-6 sm:space-y-8">
+          {/* 1. COMPACT, MODERN HEADER */}
+          <header className="space-y-2.5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF5EE] text-[#194B35] text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.16em]">
+              <Sparkles size={11} className="text-[#F6841F]" />
+              <span>1-on-1 Clinical Nutrition</span>
+            </span>
 
-            <h1 className="text-[28px] sm:text-5xl font-serif-cormorant font-normal text-stone-900 leading-[1.08] tracking-tight">
-              Evidence-based care, built around your real life.
+            <h1 className="text-3xl sm:text-5xl font-serif-cormorant font-bold tracking-tight text-[#13261E] leading-[1.06]">
+              Book your <span className="text-[#D45A1A]">1-on-1</span> session.
             </h1>
 
-            <p className="text-sm sm:text-base text-stone-700 font-normal leading-relaxed max-w-2xl">
-              Every consultation is led by yours truly,{' '}
-              <strong className="font-semibold text-stone-900">Nana Ama Dwamena, RD</strong>. Rather
-              than generic templates, we review your health history, daily routine, and meals to
-              build a practical, sustainable plan.
+            <p className="text-sm sm:text-base text-[#57504C] font-medium leading-relaxed">
+              Virtual care led by{' '}
+              <strong className="font-bold text-[#13261E]">Nana Ama Dwamena, RD</strong>—tailored
+              to your routine and real Ghanaian meals.
             </p>
           </header>
 
-          {/* 2. ATTACHED PROFILE + CLINICAL LEDGER ACCORDION */}
+          {/* 2. SCANNABLE TIER PICKER + PATTERN A SLIDE-UP CHECKOUT SHEET */}
           <ConsultationLedger
             tiers={CONTACT_CARE_TIERS}
             bookingSettings={bookingSettings}
@@ -187,68 +183,41 @@ const ContactUs = () => {
             source="contact_us"
             inquiryAnalyticsSource="contact_us_tier_03"
             onOpenWhatsApp={() => setShowWhatsAppPopup(true)}
-            onTierRevealed={() => setHasRevealedPricing(true)}
           />
 
-          {/* 3. HOW BOOKING WORKS + QUIET DIRECT CONTACT FOOTER */}
-          <footer className="space-y-6 pt-2">
-            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed border-t border-stone-200/80 pt-5">
-              {!hasRevealedPricing ? (
-                <>
-                  <strong className="font-semibold text-stone-800">How booking works:</strong> Tap a
-                  tier, fill your contact details once, pay securely via Paystack (MTN MoMo,
-                  Telecel, AT, or Card), and receive instant email confirmation plus personal
-                  scheduling.
-                </>
-              ) : (
-                <>
-                  Not sure which tier fits? Review{' '}
-                  <strong className="font-semibold text-emerald-800">Tier 03</strong> above to send
-                  a quick note and we will guide you.
-                </>
-              )}
-            </p>
-
-            <div className="bg-white border border-stone-200/90 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1.5">
-                <h2 className="text-lg sm:text-xl font-serif-cormorant font-medium text-stone-900">
-                  Prefer to ask a quick question first?
-                </h2>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-stone-600">
-                  <a
-                    href="mailto:dietwdee@gmail.com"
-                    className="inline-flex items-center gap-1.5 hover:text-stone-900 transition-colors"
-                  >
-                    <Mail size={14} className="text-emerald-700" />
-                    <span>dietwdee@gmail.com</span>
-                  </a>
-                  <a
-                    href="tel:+233592330870"
-                    className="inline-flex items-center gap-1.5 hover:text-stone-900 transition-colors"
-                  >
-                    <Phone size={14} className="text-emerald-700" />
-                    <span>(+233) 59 233 0870</span>
-                  </a>
-                </div>
-              </div>
-
+          {/* 3. QUIET DIRECT HELP BAR (CLEANLY AWAY FROM FLOATING CHAT BUBBLE) */}
+          <div className="bg-white/85 rounded-2xl border border-stone-200/80 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="font-bold text-[#13261E]">Have a quick question?</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-bold">
               <button
                 type="button"
                 onClick={() => setShowWhatsAppPopup(true)}
-                className="w-full sm:w-auto px-5 py-2.5 bg-stone-900 hover:bg-stone-800 text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer border-none shrink-0"
+                className="inline-flex items-center gap-1.5 text-[#194B35] hover:text-[#13261E] bg-transparent border-none p-0 cursor-pointer"
               >
-                <MessageCircle size={15} />
-                <span>Chat on WhatsApp</span>
+                <MessageCircle size={14} />
+                <span>WhatsApp</span>
               </button>
+              <a
+                href="tel:+233592330870"
+                className="inline-flex items-center gap-1.5 text-[#57504C] hover:text-[#13261E] transition-colors"
+              >
+                <Phone size={13} className="text-[#194B35]" />
+                <span>059 233 0870</span>
+              </a>
+              <a
+                href="mailto:dietwdee@gmail.com"
+                className="inline-flex items-center gap-1.5 text-[#57504C] hover:text-[#13261E] transition-colors"
+              >
+                <Mail size={13} className="text-[#194B35]" />
+                <span>Email</span>
+              </a>
             </div>
-          </footer>
+          </div>
 
-          {/* 4. SWIPING CLIENT TESTIMONIALS (aligned cleanly inside Book a Session ledger container) */}
-          <TestimonialsCarousel
-            id="consultation-testimonials"
-            compact
-            className="pt-8 border-t border-stone-200/80"
-          />
+          {/* 4. SWIPING CLIENT TESTIMONIALS */}
+          <div className="bg-white/80 rounded-[30px] border border-stone-200/75 p-5 sm:p-7">
+            <TestimonialsCarousel id="consultation-testimonials" compact />
+          </div>
         </div>
       </div>
 
