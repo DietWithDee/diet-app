@@ -440,9 +440,9 @@ function Home() {
         {/* Featured StartRight 2027 Hero & Metrics Strip */}
         <StartRightHero
           clientCount={clientCount}
-          startDateLabel="February 2027"
+          startDateLabel="January 2027"
           fadeToColor="#FAF8F5"
-          description="Your 2027 wellness reset with Registered Dietitian Nana Ama Dwamena—starting February 2027."
+          description="Your 2027 wellness reset with Registered Dietitian Nana Ama Dwamena—starting January 2027."
           primaryLabel="Join StartRight 2027"
           secondaryLabel="Explore the 8-Week Program"
           showTrustPills={false}

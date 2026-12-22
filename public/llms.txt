@@ -1,28 +1,35 @@
 # DietWithDee
 
-> DietWithDee is a digital nutrition and wellness platform founded by Registered Dietitian Nana Ama Dwamena, providing expert diet consultations, personalized meal plans, and nutrition education — primarily serving Ghana and expanding globally.
+> DietWithDee is a clinical nutrition and wellness platform founded by Registered Dietitian Nana Ama Dwamena (Dee), based in Ghana and serving clients virtually worldwide. We specialize in practical, culturally grounded Ghanaian nutrition for weight loss, healthy weight gain, Type 2 diabetes, blood pressure, and corporate wellness.
 
-- Based in Ghana, West Africa
-- Founded by Nana Ama Dwamena, a licensed Registered Dietitian
-- Services include one-on-one consultations, group programs, corporate wellness, and community health outreach
-- Available online at dietwithdee.org
+- **Founder:** Nana Ama Dwamena, RD (Licensed Clinical Dietitian, Ghana)
+- **Clients Guided:** 740+ clients across Ghana and the diaspora
+- **Care Format:** 100% virtual 1-on-1 consultations, 8-week group cohorts, digital meal plans, and corporate speaking/wellness
+- **Payments Supported:** Paystack (MTN MoMo, Telecel Cash, AT Money, Visa & Mastercard in GHS)
+- **Contact:** dietwdee@gmail.com | WhatsApp / Phone: +233 59 233 0870
+- **Agent Manifest:** https://dietwithdee.org/.well-known/agent-card.json
+- **Full Context:** https://dietwithdee.org/llms-full.txt
 
-## Pages
+## Core Programs & Services
 
-- [Home](https://dietwithdee.org/): Landing page with overview of services, statistics, and call-to-action
-- [About Us](https://dietwithdee.org/about): Story of DietWithDee, mission, vision, and community involvement
-- [Our Services](https://dietwithdee.org/services): Full list of dietetic services offered, including individual consultations, group sessions, and events gallery
-- [Diet Plans](https://dietwithdee.org/plans): Available nutrition plans, pricing, and client success stories
-- [Blog](https://dietwithdee.org/blog): Wellness articles, nutrition tips, healthy recipes, and expert advice
-- [Know Your Body](https://dietwithdee.org/knowYourBody): Interactive health assessment tools including BMI calculator
-- [Contact Us](https://dietwithdee.org/contactUs): Booking and inquiry form
+- [StartRight 2027 Cohort](https://dietwithdee.org/startright): 8-week New Year's cohort starting January 2027. Early Bird GH₵ 1,200 (reg. GH₵ 1,500) with weekly check-ins, live coaching calls, tailored health plans, and dedicated Weight Loss or Weight Gain WhatsApp groups.
+- [Book a 1-on-1 Consultation](https://dietwithdee.org/contactUs): Private clinical nutrition consultations (Initial 45-min Assessment, Follow-Up 25-min Session, and Custom/Corporate Care inquiries).
+- [OnTrack Diabetes Care](https://dietwithdee.org/ontrack): Specialized Type 2 diabetes & pre-diabetes nutrition therapy synced with the OnTrack app to lower fasting glucose and A1c using Ghanaian foods.
+- [Tailored Meal Plans](https://dietwithdee.org/plans): Self-guided Ghanaian meal plans for healthy resets (Back to Basics), weight loss (Snatched & Nourished), weight gain, blood sugar balance, blood pressure, and fasting.
+- [Services & Community Events](https://dietwithdee.org/services): Individual care catalog, corporate wellness talks, brand collaborations, and upcoming/past community events.
+
+## Interactive Tools & Client Portal
+
+- [Know Your Body Assessment](https://dietwithdee.org/knowYourBody): Free 2-minute interactive BMI, BMR, daily calorie, and macro calculator with tailored recommendations.
+- [My Journey Client Portal](https://dietwithdee.org/my-journey): Authenticated client hub tracking consultations with Dee, auto-saved KnowYourBody assessments, StartRight membership, and personalized reads.
+
+## Knowledge & Social Proof
+
+- [Nutrition Blog](https://dietwithdee.org/blog): Evidence-based articles on Ghanaian nutrition, weight management, blood sugar, and sustainable eating.
+- [Success Stories](https://dietwithdee.org/success-stories): Verified client transformations and reviews.
+- [About Nana Ama Dwamena](https://dietwithdee.org/about): Clinical background, mission, and DietWithDee's real-food philosophy.
 
 ## Legal
 
-- [Privacy Policy](https://dietwithdee.org/privacy): Data protection and privacy practices
-- [Terms and Conditions](https://dietwithdee.org/terms): Platform usage terms and health disclaimer
-
-## Optional
-
-- [Events Gallery](https://dietwithdee.org/services#events-gallery): Photos from community health outreaches and corporate wellness events
-- [Success Stories](https://dietwithdee.org/plans#success-stories): Client transformation stories and testimonials
+- [Privacy Policy](https://dietwithdee.org/privacy): Data protection and privacy practices.
+- [Terms and Conditions](https://dietwithdee.org/terms): Platform usage terms and clinical nutrition disclaimer.

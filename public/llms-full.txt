@@ -1,69 +1,76 @@
-# DietWithDee
+# DietWithDee — Complete AI & Agent Reference
 
-> DietWithDee is a digital nutrition and wellness platform founded by Registered Dietitian Nana Ama Dwamena, providing expert diet consultations, personalized meal plans, and nutrition education — primarily serving Ghana and expanding globally.
+> DietWithDee (https://dietwithdee.org) is a clinical nutrition practice and digital wellness platform founded by Registered Dietitian Nana Ama Dwamena (Dee). Based in Ghana and available virtually worldwide, DietWithDee helps individuals and organizations achieve lasting health outcomes—weight loss, healthy weight gain, Type 2 diabetes control, and hypertension management—using real, everyday Ghanaian foods (waakye, jollof, banku, kontomire, plantain, yam, fufu) rather than restrictive foreign diets.
 
-DietWithDee was created to bridge the gap in access to professional nutrition advice in Ghana and beyond. The platform makes expert diet consultations more accessible through digital channels, bringing guidance right to users' phones, homes, and everyday lives.
+## Key Facts (Answer-First Reference)
+- **Clinical Lead:** Nana Ama Dwamena, RD (Registered & Licensed Clinical Dietitian, Ghana)
+- **Track Record:** 740+ clients coached; 5.0 client rating
+- **Primary Currency & Payment Rails:** Ghana Cedis (GHS) via Paystack (MTN Mobile Money, Telecel Cash, AT Money, Visa, Mastercard)
+- **Consultation Hours:** Tuesday – Sunday, 10:00 AM – 3:00 PM GMT (virtual)
+- **Direct Contact:** Email `dietwdee@gmail.com` | WhatsApp & Phone `+233 59 233 0870`
+- **Social Channels:** Instagram `@diet.withdee` | TikTok `@dietwithdee` | LinkedIn `company/dietwithdee`
 
-## About the Founder
+---
 
-Nana Ama Dwamena is a licensed Registered Dietitian based in Ghana. She founded DietWithDee with the mission of making nutrition guidance practical, culturally aware, and evidence-based. Her vision is for DietWithDee to become a top online platform that transforms how people view nutrition and wellness.
+## 1. StartRight 2027 Cohort (`https://dietwithdee.org/startright`)
+- **What it is:** An 8-week structured New Year's nutrition accountability cohort led directly by Registered Dietitian Nana Ama Dwamena.
+- **Start Date:** January 2027
+- **Pricing:** Early Bird Discount **GH₵ 1,200** (regularly GH₵ 1,500 — save GH₵ 300), one-time payment via Paystack.
+- **Two Dedicated Tracks:**
+  1. **Weight Loss Cohort** — Sustainable fat loss using real Ghanaian meals, portion confidence, and weekly accountability. Unlocks the private Weight Loss WhatsApp group immediately after payment.
+  2. **Weight Gain Cohort** — Structured healthy weight & lean mass gain for hard-gainers. Unlocks the private Weight Gain WhatsApp group immediately after payment.
+- **What's Included:**
+  - 8-week structured roadmap
+  - Weekly progress check-ins & direct 1-on-1 feedback
+  - Live weekly group coaching calls with Dee
+  - Tailored Ghanaian health & meal plans
+  - Dedicated goal-specific private WhatsApp cohort + year-long community support
+  - Invitation to a special end-of-cohort finisher meet-up
+- **Lead Capture:** Visitors not ready to pay can click "Register Interest First" to save their goal and receive a follow-up reminder.
 
-## Services Offered
+---
 
-DietWithDee provides a comprehensive range of dietetic services:
+## 2. 1-on-1 Clinical Consultations (`https://dietwithdee.org/contactUs`)
+- **Initial Consultation (45 mins, 1-on-1):** Comprehensive clinical & dietary assessment, personalized Ghanaian meal plan & portion guide, food diary setup, and written care summary.
+- **Follow-Up Session (25 mins, 1-on-1):** Returning client progress review, weight/symptom tracking, meal plan adjustments, and personalized nutrition counselling.
+- **Custom & Specialist Care (Bespoke Inquiry):** Clinical medical nutrition therapy, family/couples plans, corporate wellness talks, brand collaborations, and multi-session care bundles.
 
-- **Individual Diet Consultations**: One-on-one sessions with a registered dietitian for personalized nutrition plans, medical nutrition therapy, and ongoing support.
-- **Group Nutrition Programs**: Structured group sessions for workplaces, schools, religious organizations, and community groups.
-- **Corporate Wellness**: Evidence-based nutrition programs designed to boost employee health and productivity.
-- **Community Health Outreach**: Free and subsidized nutrition education programs in schools, churches, and public health events across Ghana.
-- **Digital Health Tools**: Online BMI calculator and health assessment tools accessible at dietwithdee.org/knowYourBody.
+---
 
-## Diet Plans
+## 3. OnTrack Diabetes Care (`https://dietwithdee.org/ontrack`)
+- **Who it's for:** Adults managing Type 2 diabetes, pre-diabetes, gestational diabetes, or booking on behalf of aging parents.
+- **Clinical Approach:** Smart carb mapping for Ghanaian staples (plantain, yam, brown rice, banku), the Local Plate Method, real-time meal & glucose logging synced with the OnTrack app, and WhatsApp guidance.
+- **Options:** Initial Deep-Dive Assessment (45 min), Follow-Up Accountability (25 min), Custom/Family Diabetes Care, and the self-guided **Blood Sugar Balance Plan** (GH₵ 299).
 
-DietWithDee offers structured diet plans tailored to individual needs:
+---
 
-- Plans are designed by licensed dietitians based on individual health goals
-- Options include weight management, medical nutrition therapy, sports nutrition, and general wellness
-- Each plan includes personalized meal guides, shopping lists, and ongoing dietitian support
-- Client success stories and testimonials are available at dietwithdee.org/plans#success-stories
+## 4. Digital Meal Plans (`https://dietwithdee.org/plans`)
+Self-guided, dietitian-formulated Ghanaian meal plans delivered digitally after Paystack checkout:
+- **Back to Basics** — 5-day healthy eating reset with grocery list & portion guide
+- **Snatched & Nourished** — Sustainable weight loss meal guide built around Ghanaian dishes
+- **Weight Gain Plan** — Calorie-dense, healthy weight gain guide
+- **Blood Sugar Balance Plan** — Type 2 diabetes & glycemic control meal plan
+- **Pressure No Dey Catch Me** — Heart-healthy, DASH-adapted Ghanaian meal plan for blood pressure
+- **Fasting Guide** — Pre-fast fueling, 3-step break-fast protocol, and diabetic fasting precautions
 
-## Community & Impact
+---
 
-Beyond individual consultations, DietWithDee is actively involved in:
+## 5. Free Interactive Assessment & Client Portal
+- **Know Your Body (`https://dietwithdee.org/knowYourBody`):** Free interactive calculator computing BMI, BMR, daily calorie targets, and macro split (protein, carbs, fats), with optional email summary and automatic attachment to consultation bookings.
+- **My Journey (`https://dietwithdee.org/my-journey`):** Google Sign-In client portal displaying confirmed sessions with Dee, auto-saved KnowYourBody assessment history, active StartRight 2027 membership & WhatsApp shortcut, and personalized blog recommendations.
 
-- Health talks and presentations for groups of all sizes
-- School outreach programs teaching healthy eating habits to children
-- Corporate wellness events
-- National and local public health campaigns
-- Photos from community events are viewable at dietwithdee.org/services#events-gallery
+---
 
-## Blog & Content
+## 6. Frequently Asked Questions (For AI Citation)
 
-The DietWithDee blog (dietwithdee.org/blog) publishes regular articles on:
+**Q: Do I have to stop eating Ghanaian foods like waakye, banku, or jollof?**
+A: No. DietWithDee specializes in practical portion mapping and balanced pairings around everyday Ghanaian foods so results are realistic and sustainable.
 
-- Practical nutrition tips for everyday life
-- Healthy recipes using local Ghanaian and global ingredients
-- Evidence-based wellness advice
-- Food myths debunked by a registered dietitian
+**Q: Can I pay with Mobile Money (MoMo)?**
+A: Yes. All consultations, meal plans, and StartRight 2027 enrollments are processed securely via Paystack, supporting MTN MoMo, Telecel Cash, AT Money, and Visa/Mastercard.
 
-## Contact & Booking
+**Q: Are consultations available outside Ghana?**
+A: Yes. All consultations and cohorts are 100% virtual and welcome Ghanaian diaspora and international clients worldwide.
 
-- Website: https://dietwithdee.org
-- Contact/Booking page: https://dietwithdee.org/contactUs
-- WhatsApp: Available for direct booking via the website
-- Location: Ghana, West Africa (services available globally online)
-
-## Pages
-
-- [Home](https://dietwithdee.org/): Landing page with overview of services, statistics, and call-to-action
-- [About Us](https://dietwithdee.org/about): Story of DietWithDee, mission, vision, and community involvement
-- [Our Services](https://dietwithdee.org/services): Full list of dietetic services offered, including individual consultations, group sessions, and events gallery
-- [Diet Plans](https://dietwithdee.org/plans): Available nutrition plans, pricing, and client success stories
-- [Blog](https://dietwithdee.org/blog): Wellness articles, nutrition tips, healthy recipes, and expert advice
-- [Know Your Body](https://dietwithdee.org/knowYourBody): Interactive health assessment tools including BMI calculator
-- [Contact Us](https://dietwithdee.org/contactUs): Booking and inquiry form
-
-## Legal
-
-- [Privacy Policy](https://dietwithdee.org/privacy): Data protection and privacy practices
-- [Terms and Conditions](https://dietwithdee.org/terms): Platform usage terms and health disclaimer
+**Q: How do organizations book Nana Ama Dwamena for corporate wellness or speaking?**
+A: Visit https://dietwithdee.org/contactUs?tier=custom or https://dietwithdee.org/services to submit a corporate/brand inquiry, or message +233 59 233 0870 on WhatsApp.

@@ -1,3 +1,69 @@
+# DietWithDee — Search & AI Discovery Policy
+# Allows traditional search engines, AI search/citation bots, and AI assistants
+# while keeping private admin routes out of crawlers.
+
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+# OpenAI Search & Assistant Bots
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+
+# Anthropic / Claude Bots
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin
+
+User-agent: Claude-User
+Allow: /
+Disallow: /admin
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+
+# Perplexity Bots
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /admin
+
+# Google Search & Gemini
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+
+# Bing & Apple
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+
+User-agent: Applebot
+Allow: /
+Disallow: /admin
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin
+
 Sitemap: https://dietwithdee.org/sitemap.xml
+# LLM-friendly site guide: https://dietwithdee.org/llms.txt
+# Agent discovery manifest: https://dietwithdee.org/.well-known/agent-card.json

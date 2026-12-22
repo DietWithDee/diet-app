@@ -189,6 +189,54 @@ const OnTrack = () => {
         keywords="Diabetes Dietitian Ghana, Lower Blood Sugar, Type 2 Diabetes Meal Plan, Nana Ama Dwamena, OnTrack Consultation, A1c Reduction Ghana"
         image="https://dietwithdee.org/LOGO.webp"
         url="https://dietwithdee.org/ontrack"
+        jsonLd={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'MedicalWebPage',
+            name: 'OnTrack Diabetes Nutrition Care by DietWithDee',
+            url: 'https://dietwithdee.org/ontrack',
+            specialty: 'DietNutrition',
+            about: {
+              '@type': 'MedicalCondition',
+              name: 'Type 2 Diabetes'
+            },
+            author: {
+              '@type': 'Person',
+              name: 'Nana Ama Dwamena',
+              jobTitle: 'Registered Dietitian'
+            }
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: [
+              {
+                '@type': 'Question',
+                name: 'Do I have to stop eating Ghanaian meals like yam or banku?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'No. You will learn the exact portion ratios and vegetable pairings that let you enjoy local Ghanaian meals while keeping blood sugar steady.'
+                }
+              },
+              {
+                '@type': 'Question',
+                name: 'What happens immediately after I pay?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'You receive an instant confirmation receipt, and our team reaches out via WhatsApp within 24 hours to confirm your session time.'
+                }
+              },
+              {
+                '@type': 'Question',
+                name: 'Can I book on behalf of an aging parent or spouse?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'Yes. Enter their details in the booking sheet—you are welcome to join the video session alongside them.'
+                }
+              }
+            ]
+          }
+        ]}
       />
 
       <div className="min-h-screen bg-[#FAF6F4] text-[#13261E] font-montserrat selection:bg-[#F6841F] selection:text-white pt-[78px] sm:pt-28 pb-28">

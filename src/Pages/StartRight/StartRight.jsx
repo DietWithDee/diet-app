@@ -40,7 +40,7 @@ import startRightTrustImg from '../../assets/startright/StartRight3.jpg';
 const DEFAULT_COHORT_CONFIG = {
   isOpen: true,
   cohortName: 'StartRight 2027 Cohort',
-  startDateLabel: 'February 2027',
+  startDateLabel: 'January 2027',
   priceGhs: 1200,
   compareAtPriceGhs: 1500,
   durationWeeks: 8,
@@ -206,6 +206,8 @@ function StartRight() {
   const [enrollment, setEnrollment] = useState(null);
   const [whatsappGroupUrl, setWhatsappGroupUrl] = useState('');
   const verifiedRef = useRef(false);
+  const goalSectionRef = useRef(null);
+  const contactSectionRef = useRef(null);
 
   // Prefill from signed-in Google account if available
   useEffect(() => {
@@ -315,6 +317,11 @@ function StartRight() {
     if (digits.length < 9) errors.phone = 'Enter a valid WhatsApp or phone number.';
     if (!formData.goal) errors.goal = 'Please select Weight Loss or Weight Gain.';
     setFieldErrors(errors);
+    if (errors.goal) {
+      goalSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (errors.name || errors.email || errors.phone) {
+      contactSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
     return Object.keys(errors).length === 0;
   };
 
@@ -420,6 +427,41 @@ function StartRight() {
         keywords="StartRight 2027, DietWithDee Cohort, Ghana Dietitian Program, 8 Week Nutrition Accountability, Weight Loss Ghana, Weight Gain Ghana, Nana Ama Dwamena"
         image="https://dietwithdee.org/startright-og.jpg"
         url="https://dietwithdee.org/startright"
+        jsonLd={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Course',
+            name: cohortConfig.cohortName,
+            description:
+              '8-week Registered Dietitian-led nutrition accountability cohort with weekly check-ins, live coaching calls, tailored Ghanaian health plans, and dedicated Weight Loss & Weight Gain WhatsApp cohorts.',
+            provider: {
+              '@type': 'Organization',
+              name: 'DietWithDee',
+              sameAs: 'https://dietwithdee.org'
+            },
+            offers: {
+              '@type': 'Offer',
+              price: String(effectivePrice),
+              priceCurrency: 'GHS',
+              availability: cohortConfig.isOpen
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/SoldOut',
+              url: 'https://dietwithdee.org/startright'
+            }
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: FAQS.map((item) => ({
+              '@type': 'Question',
+              name: item.q,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.a
+              }
+            }))
+          }
+        ]}
       />
 
       <motion.div
@@ -878,21 +920,23 @@ function StartRight() {
                   />
 
                   <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                    <div className="space-y-3 max-w-xl">
-                      <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/12 border border-white/15 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#F7D78C]">
-                        <Sparkles size={12} className="text-[#F6841F]" />
+                    <div className="space-y-2.5 max-w-xl">
+                      <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#F7D78C]">
+                        <Sparkles size={12} className="text-[#F6841F] shrink-0" />
                         <span>
-                          Cohort Enrollment · {cohortConfig.durationWeeks} Weeks ·{' '}
-                          {cohortConfig.startDateLabel}
+                          {cohortConfig.durationWeeks} Weeks · {cohortConfig.startDateLabel}
                         </span>
-                      </span>
+                      </p>
                       <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-[1.06]">
                         Lock in your spot in{' '}
                         <span className="font-serif-cormorant italic font-semibold text-[#F7D78C]">
                           StartRight 2027.
                         </span>
                       </h2>
-                      <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold text-emerald-100/95">
+                      <p className="sm:hidden text-xs font-medium text-emerald-100/90 leading-relaxed">
+                        Weekly check-ins, live coaching calls &amp; private WhatsApp cohort.
+                      </p>
+                      <div className="hidden sm:flex flex-wrap gap-2 pt-1 text-xs font-semibold text-emerald-100/95">
                         {[
                           '8-Week Structured Plan',
                           'Weekly Check-Ins',
@@ -960,7 +1004,7 @@ function StartRight() {
 
                   <form onSubmit={handleRegisterAndPay} className="space-y-6">
                     {/* Goal Track Selection First for Clarity */}
-                    <div>
+                    <div ref={goalSectionRef} className="scroll-mt-24">
                       <label className="block text-xs font-extrabold uppercase tracking-[0.14em] text-[#13261E] mb-2.5">
                         1. Choose Your 2027 Cohort Track *
                       </label>
@@ -1027,7 +1071,7 @@ function StartRight() {
                     </div>
 
                     {/* Contact Details */}
-                    <div>
+                    <div ref={contactSectionRef} className="scroll-mt-24">
                       <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#13261E] mb-3">
                         2. Your Contact Details
                       </p>

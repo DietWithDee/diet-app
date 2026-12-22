@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0",
+  "name": "DietWithDee",
+  "description": "Clinical nutrition and wellness platform founded by Registered Dietitian Nana Ama Dwamena (Dee), offering 1-on-1 virtual consultations, the StartRight 2027 8-week cohort, OnTrack diabetes nutrition care, Ghanaian meal plans, and corporate wellness.",
+  "url": "https://dietwithdee.org",
+  "documentationUrl": "https://dietwithdee.org/llms.txt",
+  "fullContextUrl": "https://dietwithdee.org/llms-full.txt",
+  "provider": {
+    "organization": "DietWithDee",
+    "founder": "Nana Ama Dwamena, RD",
+    "credentials": "Licensed Clinical Dietitian (Ghana)",
+    "url": "https://dietwithdee.org/about",
+    "email": "dietwdee@gmail.com",
+    "telephone": "+233592330870",
+    "region": "GH",
+    "serviceArea": ["Ghana", "Worldwide (Virtual)"]
+  },
+  "payment": {
+    "provider": "Paystack",
+    "currency": "GHS",
+    "methods": ["MTN Mobile Money", "Telecel Cash", "AT Money", "Visa", "Mastercard"]
+  },
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "humanInTheLoop": true,
+    "webActions": true
+  },
+  "skills": [
+    {
+      "id": "join_startright_2027",
+      "name": "StartRight 2027 Cohort Enrollment",
+      "description": "Enroll in or register interest for DietWithDee's 8-week New Year's cohort starting January 2027 (Early Bird GH₵ 1,200, regularly GH₵ 1,500) with Weight Loss and Weight Gain WhatsApp cohorts.",
+      "url": "https://dietwithdee.org/startright",
+      "tags": ["cohort", "weight-loss", "weight-gain", "accountability", "2027"]
+    },
+    {
+      "id": "book_clinical_consultation",
+      "name": "Book 1-on-1 Clinical Nutrition Consultation",
+      "description": "Book an Initial Consultation (45 min), Follow-Up Session (25 min), or submit a Custom/Corporate Care inquiry with Registered Dietitian Nana Ama Dwamena.",
+      "url": "https://dietwithdee.org/contactUs",
+      "tags": ["dietitian", "consultation", "ghana", "meal-plan", "clinical-nutrition"]
+    },
+    {
+      "id": "ontrack_diabetes_care",
+      "name": "OnTrack Diabetes Nutrition Care",
+      "description": "Specialized Type 2 diabetes and pre-diabetes 1-on-1 nutrition therapy synced with the OnTrack app.",
+      "url": "https://dietwithdee.org/ontrack",
+      "tags": ["diabetes", "a1c", "blood-sugar", "ontrack", "ghanaian-food"]
+    },
+    {
+      "id": "know_your_body_assessment",
+      "name": "Know Your Body Free Health Assessment",
+      "description": "Free interactive BMI, BMR, daily calorie, and macronutrient assessment.",
+      "url": "https://dietwithdee.org/knowYourBody",
+      "tags": ["bmi", "calories", "macros", "assessment", "free-tool"]
+    },
+    {
+      "id": "browse_meal_plans",
+      "name": "Dietitian-Crafted Ghanaian Meal Plans",
+      "description": "Self-guided meal plans for weight loss, healthy weight gain, blood sugar balance, blood pressure, fasting, and healthy resets.",
+      "url": "https://dietwithdee.org/plans",
+      "tags": ["meal-plans", "ghanaian-food", "weight-loss", "weight-gain", "hypertension"]
+    },
+    {
+      "id": "corporate_wellness_inquiry",
+      "name": "Corporate Wellness & Brand Collaborations",
+      "description": "Request workplace nutrition talks, wellness campaigns, health screenings, or speaking engagements.",
+      "url": "https://dietwithdee.org/contactUs?tier=custom",
+      "tags": ["corporate-wellness", "speaking", "b2b", "brand-collaboration"]
+    }
+  ]
+}

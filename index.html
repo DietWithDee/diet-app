@@ -17,6 +17,10 @@
   <meta name="keywords"
     content="Dietitian, Nutritionist, Ghana, Nana Ama Dwamena, Weight Loss, Wellness, Healthy Eating, Diet With Dee" />
   <link rel="canonical" href="https://dietwithdee.org/" />
+  <!-- AI & Agentic Discovery Links -->
+  <link rel="alternate" type="text/markdown" href="/llms.txt" title="DietWithDee LLM Guide" />
+  <link rel="alternate" type="text/markdown" href="/llms-full.txt" title="DietWithDee Full LLM Context" />
+  <link rel="describedby" type="application/json" href="/.well-known/agent-card.json" title="DietWithDee Agent Card" />
   <!-- Open Graph Meta Tags -->
   <meta property="og:title" content="Your Favourite Dietitian | Nana Ama Dwamena" />
   <meta property="og:description"
@@ -44,16 +48,19 @@
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "Organization",
+      "@type": ["MedicalBusiness", "Organization"],
       "name": "DietWithDee",
       "alternateName": "Diet With Dee",
       "url": "https://dietwithdee.org/",
       "logo": "https://dietwithdee.org/LOGO.png",
-      "description": "Your favourite dietitian — expert nutrition advice, personalised diet plans, and wellness coaching by Registered Dietitian Nana Ama Dwamena.",
+      "description": "Ghana's leading clinical nutrition & wellness platform founded by Registered Dietitian Nana Ama Dwamena. Offering 1-on-1 consultations, StartRight 2027 cohort coaching, OnTrack diabetes nutrition care, and tailored Ghanaian meal plans worldwide.",
+      "medicalSpecialty": "DietNutrition",
+      "areaServed": ["GH", "Worldwide"],
       "founder": {
         "@type": "Person",
         "name": "Nana Ama Dwamena",
-        "jobTitle": "Registered Dietitian"
+        "jobTitle": "Registered Dietitian",
+        "credentialCategory": "Licensed Clinical Dietitian"
       },
       "sameAs": [
         "https://www.instagram.com/diet.withdee",

@@ -1,27 +1,95 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import SEO from '../../Components/SEO';
-import Food from '../../assets/Woman.webp'
+import WomanImg from '../../assets/Woman.webp';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import {
+  Activity,
+  ArrowRight,
+  Building2,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  FileText,
+  Mail,
+  MapPin,
+  Maximize2,
+  MessageCircle,
+  Phone,
+  Sparkles,
+  Stethoscope,
+  X
+} from 'lucide-react';
+import { useWebHaptics } from 'web-haptics/react';
 import WhatsAppPopup from '../../Components/WhatsAppPopup';
-import Slider from 'react-slick';
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
-import { Calendar, MapPin, ExternalLink } from 'lucide-react';
-import { getAllEvents } from '../../firebaseEventsUtils';
 import SocialRedirectPopup from '../../Components/SocialRedirectPopup';
+import { getAllEvents } from '../../firebaseEventsUtils';
+
+const INDIVIDUAL_SERVICES = [
+  {
+    title: '1-on-1 Clinical Consultations',
+    desc: 'Private virtual sessions with Registered Dietitian Nana Ama Dwamena tailored to your health history and Ghanaian meals.',
+    cta: 'Book a Session',
+    to: '/contactUs',
+    icon: Stethoscope,
+    iconBg: 'bg-[#FFF1E6] text-[#D9651E]',
+    border: 'border-[#F7D7BE]/80 hover:border-[#F6841F]'
+  },
+  {
+    title: 'StartRight 2027 Cohort',
+    badge: 'Jan 2027',
+    desc: 'Our 8-week group accountability cohort with weekly check-ins, live calls, and dedicated Weight Loss & Weight Gain groups.',
+    cta: 'Explore StartRight',
+    to: '/startright',
+    icon: Sparkles,
+    iconBg: 'bg-[#FCECEF] text-[#A83A57]',
+    border: 'border-[#F3CBD5]/80 hover:border-[#A83A57]'
+  },
+  {
+    title: 'Tailored Meal Plans',
+    desc: 'Self-guided, dietitian-crafted meal guides for weight loss, healthy weight gain, blood sugar balance, and blood pressure.',
+    cta: 'Browse Plans',
+    to: '/plans',
+    icon: FileText,
+    iconBg: 'bg-[#EAF5EE] text-[#194B35]',
+    border: 'border-[#CBE6D5]/80 hover:border-[#194B35]'
+  },
+  {
+    title: 'OnTrack Diabetes Care',
+    desc: 'Specialized Type 2 diabetes & A1c nutrition therapy synced with the OnTrack app—without giving up local dishes.',
+    cta: 'View OnTrack',
+    to: '/ontrack',
+    icon: Activity,
+    iconBg: 'bg-[#FDF5E4] text-[#9A6314]',
+    border: 'border-[#F1DEC0]/80 hover:border-[#9A6314]'
+  }
+];
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
+  }
+};
 
 function ServicesContactSection() {
   const navigate = useNavigate();
-  const Url = "https://wa.me/233592330870?text=Hello%2C%20I%E2%80%99d%20like%20to%20book%20a%20session%20with%20Diet%20with%20Dee"
+  const { trigger } = useWebHaptics();
+  const waUrl =
+    'https://wa.me/233592330870?text=Hello%2C%20I%E2%80%99d%20like%20to%20inquire%20about%20DietWithDee%20services%20or%20partnerships';
 
   const [showWhatsAppPopup, setShowWhatsAppPopup] = useState(false);
-  
+
   // Unified events state
   const [allEvents, setAllEvents] = useState([]);
   const [isEventsLoading, setIsEventsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('upcoming'); // 'upcoming' | 'past'
-  
+
   // Lightbox state
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -29,12 +97,19 @@ function ServicesContactSection() {
   const [touchStartX, setTouchStartX] = useState(0);
   const [touchEndX, setTouchEndX] = useState(0);
   const lightboxRef = useRef(null);
+  const eventsScrollerRef = useRef(null);
+  const [isEventsPaused, setIsEventsPaused] = useState(false);
   const minSwipeDistance = 50;
 
   // Event redirect modal state
-  const [eventRedirect, setEventRedirect] = useState({ isOpen: false, url: '' });
+  const [eventRedirect, setEventRedirect] = useState({
+    isOpen: false,
+    url: '',
+    title: '',
+    isPast: false
+  });
 
-  // Parse YYYY-MM-DD cleanly in local timezone to guarantee accurate past/upcoming categorization
+  // Parse YYYY-MM-DD cleanly in local timezone
   const parseEventDate = (dateStr) => {
     if (!dateStr) return new Date(0);
     const parts = dateStr.split('-').map(Number);
@@ -44,38 +119,39 @@ function ServicesContactSection() {
 
   // Fetch all events from Firebase
   useEffect(() => {
+    let mounted = true;
     const fetchEvents = async () => {
       setIsEventsLoading(true);
       const res = await getAllEvents();
-      if (res.success) {
+      if (mounted && res.success) {
         const events = res.data || [];
         setAllEvents(events);
 
-        // When there are no upcoming events, show past events by default
         const todayDate = new Date();
         todayDate.setHours(0, 0, 0, 0);
-        const hasUpcoming = events.some(e => parseEventDate(e.date) >= todayDate);
+        const hasUpcoming = events.some((e) => parseEventDate(e.date) >= todayDate);
         if (!hasUpcoming) {
           setActiveTab('past');
         }
       }
-      setIsEventsLoading(false);
+      if (mounted) setIsEventsLoading(false);
     };
     fetchEvents();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  // Split events into upcoming and past
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const upcomingEvents = allEvents.filter(e => parseEventDate(e.date) >= today);
-  const pastEvents = allEvents.filter(e => parseEventDate(e.date) < today);
+  const upcomingEvents = allEvents.filter((e) => parseEventDate(e.date) >= today);
+  const pastEvents = allEvents.filter((e) => parseEventDate(e.date) < today);
   const displayedEvents = activeTab === 'upcoming' ? upcomingEvents : pastEvents;
 
-  // Seamless lightbox images list: upcoming events first, followed seamlessly by past events
   const combinedEventsSequence = [...upcomingEvents, ...pastEvents];
   const lightboxImages = combinedEventsSequence
-    .filter(e => e.imageUrl)
-    .map(e => ({
+    .filter((e) => e.imageUrl)
+    .map((e) => ({
       src: e.imageUrl,
       alt: e.title,
       date: e.date,
@@ -83,81 +159,51 @@ function ServicesContactSection() {
       isUpcoming: parseEventDate(e.date) >= today
     }));
 
-  const sliderSettings = {
-    dots: true,
-    infinite: false,
-    autoplay: true,
-    autoplaySpeed: 2500,
-    pauseOnHover: true,
-    pauseOnFocus: true,
-    speed: 500,
-    slidesToShow: 3,
-    slidesToScroll: 1,
-    responsive: [
-      { breakpoint: 1024, settings: { slidesToShow: 2 } },
-      { breakpoint: 640, settings: { slidesToShow: 1 } }
-    ]
-  };
+  const openLightbox = useCallback(
+    (imageUrl) => {
+      const idx = lightboxImages.findIndex((img) => img.src === imageUrl);
+      setCurrentImageIndex(idx >= 0 ? idx : 0);
+      setIsLightboxOpen(true);
+    },
+    [lightboxImages]
+  );
 
-  // Lightbox handlers
-  const openLightbox = React.useCallback((imageUrl) => {
-    const idx = lightboxImages.findIndex(img => img.src === imageUrl);
-    setCurrentImageIndex(idx >= 0 ? idx : 0);
-    setIsLightboxOpen(true);
-  }, [lightboxImages]);
-
-  const closeLightbox = React.useCallback(() => {
+  const closeLightbox = useCallback(() => {
     setIsLightboxOpen(false);
   }, []);
 
-  const goToNextImage = React.useCallback(() => {
+  const goToNextImage = useCallback(() => {
     setSlideDirection('right');
-    setCurrentImageIndex((prev) => prev === lightboxImages.length - 1 ? 0 : prev + 1);
+    setCurrentImageIndex((prev) => (prev === lightboxImages.length - 1 ? 0 : prev + 1));
   }, [lightboxImages.length]);
 
-  const goToPreviousImage = React.useCallback(() => {
+  const goToPreviousImage = useCallback(() => {
     setSlideDirection('left');
-    setCurrentImageIndex((prev) => prev === 0 ? lightboxImages.length - 1 : prev - 1);
+    setCurrentImageIndex((prev) => (prev === 0 ? lightboxImages.length - 1 : prev - 1));
   }, [lightboxImages.length]);
 
-  const handleTouchStart = React.useCallback((e) => {
+  const handleTouchStart = (e) => {
+    setTouchEndX(0);
     setTouchStartX(e.targetTouches[0].clientX);
-  }, []);
+  };
 
-  const handleTouchMove = React.useCallback((e) => {
+  const handleTouchMove = (e) => {
     setTouchEndX(e.targetTouches[0].clientX);
-  }, []);
+  };
 
-  const handleTouchEnd = React.useCallback(() => {
-    if (touchStartX === 0 || touchEndX === 0) return;
+  const handleTouchEnd = () => {
+    if (!touchStartX || !touchEndX) return;
     const distance = touchStartX - touchEndX;
     if (distance > minSwipeDistance) goToNextImage();
-    else if (distance < -minSwipeDistance) goToPreviousImage();
-    setTouchStartX(0);
-    setTouchEndX(0);
-  }, [touchStartX, touchEndX, goToNextImage, goToPreviousImage, minSwipeDistance]);
+    if (distance < -minSwipeDistance) goToPreviousImage();
+  };
 
-  // Background Preloading: Instantly preload ALL event images into browser cache upon fetch
+  // Preload adjacent lightbox images
   useEffect(() => {
-    if (allEvents.length > 0) {
-      allEvents.forEach((event) => {
-        if (event.imageUrl) {
-          const img = new Image();
-          img.src = event.imageUrl;
-        }
-      });
-    }
-  }, [allEvents]);
-
-  // Lightbox Preloading: Preload adjacent (next/previous) images in full screen for 0ms swipe latency
-  useEffect(() => {
-    if (isLightboxOpen && lightboxImages.length > 0) {
-      const indicesToPreload = [
-        (currentImageIndex + 1) % lightboxImages.length,
-        (currentImageIndex - 1 + lightboxImages.length) % lightboxImages.length,
-        (currentImageIndex + 2) % lightboxImages.length,
-      ];
-      indicesToPreload.forEach(idx => {
+    if (isLightboxOpen && lightboxImages.length > 1) {
+      const nextIdx = (currentImageIndex + 1) % lightboxImages.length;
+      const prevIdx = (currentImageIndex - 1 + lightboxImages.length) % lightboxImages.length;
+      [nextIdx, prevIdx].forEach((idx) => {
         if (lightboxImages[idx]?.src) {
           const img = new Image();
           img.src = lightboxImages[idx].src;
@@ -176,422 +222,545 @@ function ServicesContactSection() {
     if (isLightboxOpen) {
       document.addEventListener('keydown', handleKeyDown);
       if (lightboxRef.current) lightboxRef.current.focus();
-    } else {
-      document.removeEventListener('keydown', handleKeyDown);
     }
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isLightboxOpen, closeLightbox, goToNextImage, goToPreviousImage]);
 
-  // Animation Variants
-  const staggerContainer = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.15,
-        delayChildren: 0.1
+  const scrollToSection = (id) => {
+    trigger('nudge');
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const scrollEventsBy = useCallback((direction) => {
+    const scroller = eventsScrollerRef.current;
+    if (!scroller) return;
+    const firstCard = scroller.querySelector('article');
+    const step = firstCard ? firstCard.offsetWidth + 16 : 340;
+    const maxScroll = scroller.scrollWidth - scroller.clientWidth;
+
+    if (direction > 0) {
+      if (scroller.scrollLeft >= maxScroll - 16) {
+        scroller.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        scroller.scrollTo({ left: Math.min(maxScroll, scroller.scrollLeft + step), behavior: 'smooth' });
       }
+    } else if (scroller.scrollLeft <= 16) {
+      scroller.scrollTo({ left: maxScroll, behavior: 'smooth' });
+    } else {
+      scroller.scrollTo({ left: Math.max(0, scroller.scrollLeft - step), behavior: 'smooth' });
     }
-  };
+  }, []);
 
-  const fadeUp = {
-    hidden: { opacity: 0, y: 30 },
-    show: { 
-      opacity: 1, 
-      y: 0,
-      transition: { type: "spring", stiffness: 50, damping: 15 }
+  // Reset horizontal scroll position when switching Upcoming / Past tab
+  useEffect(() => {
+    if (eventsScrollerRef.current) {
+      eventsScrollerRef.current.scrollTo({ left: 0, behavior: 'auto' });
     }
-  };
+  }, [activeTab]);
 
-  const scaleRight = {
-    hidden: { scaleX: 0, originX: 0 },
-    show: { 
-      scaleX: 1,
-      transition: { duration: 0.8, ease: "easeOut" }
-    }
-  };
-
-  const floatingImage = {
-    hidden: { opacity: 0, x: -50 },
-    show: { 
-      opacity: 1, 
-      x: 0,
-      transition: { type: "spring", stiffness: 40, damping: 20 }
-    },
-    float: {
-      y: [0, -10, 0],
-      transition: {
-        duration: 4.5,
-        repeat: Infinity,
-        ease: "easeInOut"
-      }
-    }
-  };
+  // Gentle auto-scroll sideways (pauses while hovering, touching, or when lightbox is open)
+  useEffect(() => {
+    if (isEventsPaused || isLightboxOpen || displayedEvents.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      scrollEventsBy(1);
+    }, 3400);
+    return () => clearInterval(timer);
+  }, [isEventsPaused, isLightboxOpen, displayedEvents.length, scrollEventsBy]);
 
   return (
     <>
       <SEO
-        title="Our Services | DietWithDee Nutrition & Wellness Programs"
-        description="Explore DietWithDee's nutrition and wellness services, including personalized meal plans, weight management, and health coaching by Nana Ama Dwamena."
-        keywords="DietWithDee Services, Nutrition Programs, Wellness, Meal Plans, Ghana Dietitian, Nana Ama Dwamena"
+        title="Services & Events | DietWithDee Nutrition & Wellness Programs"
+        description="Explore DietWithDee's nutrition consultations, StartRight 2027 cohort, tailored meal plans, corporate wellness talks, and community events by Nana Ama Dwamena, RD."
+        keywords="DietWithDee Services, Nutrition Programs, Wellness Events, Corporate Wellness Ghana, Meal Plans, Nana Ama Dwamena"
         image="https://dietwithdee.org/LOGO.webp"
         url="https://dietwithdee.org/services"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Service',
+          serviceType: 'Clinical Nutrition & Corporate Wellness',
+          provider: {
+            '@type': 'MedicalBusiness',
+            name: 'DietWithDee',
+            url: 'https://dietwithdee.org'
+          },
+          areaServed: ['Ghana', 'Worldwide'],
+          hasOfferCatalog: {
+            '@type': 'OfferCatalog',
+            name: 'DietWithDee Care & Wellness Services',
+            itemListElement: [
+              { '@type': 'Offer', itemOffered: { '@type': 'Service', name: '1-on-1 Clinical Nutrition Consultations', url: 'https://dietwithdee.org/contactUs' } },
+              { '@type': 'Offer', itemOffered: { '@type': 'Course', name: 'StartRight 2027 Cohort', url: 'https://dietwithdee.org/startright' } },
+              { '@type': 'Offer', itemOffered: { '@type': 'Product', name: 'Tailored Ghanaian Meal Plans', url: 'https://dietwithdee.org/plans' } },
+              { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'OnTrack Diabetes Nutrition Care', url: 'https://dietwithdee.org/ontrack' } },
+              { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Corporate Wellness, Speaking & Brand Collaborations', url: 'https://dietwithdee.org/contactUs?tier=custom' } }
+            ]
+          }
+        }}
       />
-      <div className='min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 overflow-hidden'>
-        {/* Services Hero Section */}
-        <div className='py-20 sm:py-16 lg:py-20'>
-          <div className='container mx-auto px-4 sm:px-6 lg:px-12'>
-            <div className='flex flex-col lg:flex-row items-center justify-between gap-8 sm:gap-12 lg:gap-20'>
 
-              {/* Left Side: Image */}
-              <div className='flex-1 relative max-w-sm sm:max-w-md lg:max-w-lg w-full'>
-                {/* Background decorative elements */}
-                <div className='absolute -top-2 -right-2 sm:-top-4 sm:-right-4 w-48 h-48 sm:w-64 sm:h-64 lg:w-72 lg:h-72 bg-gradient-to-br from-green-200 to-emerald-200 rounded-full opacity-20 blur-3xl'></div>
-                <div className='absolute -bottom-4 -left-4 sm:-bottom-6 sm:-left-6 lg:-bottom-8 lg:-left-8 w-40 h-40 sm:w-56 sm:h-56 lg:w-64 lg:h-64 bg-gradient-to-tr from-emerald-300 to-green-300 rounded-full opacity-15 blur-2xl'></div>
+      <div className="min-h-screen bg-[#FAF6F4] text-[#13261E] font-montserrat pt-[82px] sm:pt-28 pb-24 selection:bg-[#F6841F] selection:text-white overflow-x-hidden">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-20">
+          {/* ============================================================== */}
+          {/* 1. MODERN HERO WITH CREATIVE WOMAN-IN-GREEN STUDIO FRAME       */}
+          {/* ============================================================== */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center pt-2">
+            {/* Left Copy */}
+            <motion.div
+              initial="hidden"
+              animate="visible"
+              variants={fadeUp}
+              className="lg:col-span-7 space-y-5"
+            >
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#EAF5EE] text-[#194B35] text-[11px] font-extrabold uppercase tracking-[0.16em]">
+                <Sparkles size={12} className="text-[#F6841F]" />
+                <span>Services &amp; Community Events</span>
+              </span>
 
-                {/* Main image container */}
-                <motion.div 
-                  className='relative z-10'
-                  variants={floatingImage}
-                  initial="hidden"
-                  animate={["show", "float"]}
+              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif-cormorant font-bold text-[#13261E] leading-[1.08] tracking-tight">
+                Transform Your Health with Our Specialized{' '}
+                <span className="text-[#194B35]">Services</span>
+              </h1>
+
+              <p className="text-sm sm:text-base lg:text-lg text-[#57504C] font-medium leading-relaxed max-w-xl">
+                Whether you&apos;re booking a private 1-on-1 consultation, joining our StartRight
+                cohort, or inviting Nana Ama Dwamena to speak to your organization—we make
+                evidence-based Ghanaian nutrition practical and lasting.
+              </p>
+
+              <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    trigger('nudge');
+                    navigate('/contactUs');
+                  }}
+                  className="px-7 py-3.5 rounded-full bg-[#F6841F] hover:bg-[#e17211] text-white font-extrabold text-sm shadow-[0_12px_28px_rgba(246,132,31,0.3)] hover:-translate-y-0.5 transition-all inline-flex items-center justify-center gap-2 cursor-pointer border-none"
                 >
-                  <img
-                    src={Food}
-                    alt="Health and nutrition consultation"
-                    className='w-full max-w-sm sm:max-w-md lg:max-w-lg mx-auto mix-blend-multiply'
+                  <span>Book a Consultation</span>
+                  <ArrowRight size={16} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('events-gallery')}
+                  className="px-6 py-3.5 rounded-full bg-white hover:bg-stone-50 border border-stone-200/90 text-[#13261E] font-bold text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Calendar size={15} className="text-[#194B35]" />
+                  <span>Explore Events</span>
+                </button>
+              </div>
+            </motion.div>
+
+            {/* Right: Creative Grounded Studio Arch Frame for Woman.webp */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:col-span-5 flex justify-center"
+            >
+              <div className="relative w-full max-w-sm">
+                {/* Soft Arch / Window Card that grounds her flush to the bottom */}
+                <div className="relative rounded-t-[180px] rounded-b-[36px] bg-gradient-to-b from-[#EAF5EE] via-[#F2F8F4] to-[#FFF1E6]/80 border border-white shadow-[0_24px_60px_-24px_rgba(19,38,30,0.16)] pt-8 px-5 overflow-hidden">
+                  {/* Subtle warm halo behind her */}
+                  <div
+                    className="absolute top-12 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full bg-[#F6841F]/12 blur-2xl pointer-events-none"
+                    aria-hidden="true"
                   />
-                </motion.div>
+
+                  <img
+                    src={WomanImg}
+                    alt="Happy DietWithDee client checking her personalized nutrition plan on her phone"
+                    className="relative z-10 w-full max-w-[300px] mx-auto block mix-blend-multiply translate-y-2"
+                  />
+                </div>
+
+                {/* Floating Micro-Card 1 (Top Left) */}
+                <div className="absolute -left-2 sm:-left-5 top-12 z-20 flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/95 backdrop-blur-md border border-stone-200/80 shadow-md">
+                  <span className="w-6 h-6 rounded-full bg-[#EAF5EE] text-[#194B35] flex items-center justify-center shrink-0">
+                    <CheckCircle2 size={14} />
+                  </span>
+                  <span className="text-[11px] font-extrabold text-[#13261E] whitespace-nowrap">
+                    Meal plan synced
+                  </span>
+                </div>
+
+                {/* Floating Micro-Card 2 (Bottom Right) */}
+                <div className="absolute -right-2 sm:-right-4 bottom-6 z-20 flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#143A28] text-white shadow-lg">
+                  <span className="w-6 h-6 rounded-full bg-[#F6841F] text-white flex items-center justify-center shrink-0">
+                    <Calendar size={13} />
+                  </span>
+                  <span className="text-[11px] font-extrabold whitespace-nowrap">
+                    1-on-1 &amp; Cohort Care
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+          </section>
+
+          {/* ============================================================== */}
+          {/* 2. ACTIONABLE SERVICES GRID (INDIVIDUALS + B2B / BRANDS)       */}
+          {/* ============================================================== */}
+          <section id="what-we-offer" className="scroll-mt-24 space-y-6">
+            <div className="space-y-2 max-w-2xl">
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#FFF1E6] text-[#D45A1A] text-[10px] font-extrabold uppercase tracking-[0.16em]">
+                What We Offer
+              </span>
+              <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#13261E]">
+                Choose the care that fits your goals.
+              </h2>
+            </div>
+
+            {/* 4 Balanced Clickable Individual Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {INDIVIDUAL_SERVICES.map((service) => {
+                const Icon = service.icon;
+                return (
+                  <button
+                    key={service.title}
+                    type="button"
+                    onClick={() => {
+                      trigger('nudge');
+                      navigate(service.to);
+                    }}
+                    className={`text-left bg-white rounded-[28px] border ${service.border} p-5 sm:p-6 shadow-[0_10px_28px_-18px_rgba(19,38,30,0.12)] hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between gap-4`}
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div
+                          className={`w-12 h-12 rounded-full ${service.iconBg} flex items-center justify-center`}
+                        >
+                          <Icon size={21} />
+                        </div>
+                        {service.badge && (
+                          <span className="px-2.5 py-1 rounded-full bg-[#FCECEF] text-[#A83A57] text-[10px] font-extrabold uppercase tracking-wider">
+                            {service.badge}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#13261E]">
+                          {service.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-[#57504C] font-medium leading-relaxed">
+                          {service.desc}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#194B35] group-hover:text-[#F6841F] transition-colors">
+                      <span>{service.cta}</span>
+                      <ArrowRight
+                        size={14}
+                        className="group-hover:translate-x-0.5 transition-transform"
+                      />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Dedicated Dark-Forest B2B / Corporate & Brand Collaborations Card */}
+            <div className="bg-[#143A28] text-white rounded-[32px] p-6 sm:p-8 lg:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
+              <div
+                className="absolute -right-20 -top-20 w-64 h-64 rounded-full bg-[#F6841F]/18 blur-3xl pointer-events-none"
+                aria-hidden="true"
+              />
+
+              <div className="relative z-10 space-y-3 max-w-2xl">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 text-[#F7D78C] text-[10px] font-extrabold uppercase tracking-[0.16em]">
+                  <Building2 size={12} />
+                  <span>For Brands &amp; Organizations</span>
+                </div>
+
+                <h3 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
+                  Corporate Wellness, Speaking &amp; Brand Collaborations
+                </h3>
+
+                <p className="text-xs sm:text-sm text-emerald-100/90 font-medium leading-relaxed">
+                  Bring Registered Dietitian Nana Ama Dwamena to your workplace, conference, or
+                  wellness campaign with engaging, culturally relevant nutrition sessions.
+                </p>
+
+                <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold text-emerald-100">
+                  {['Workplace Nutrition Talks', 'Brand Campaigns', 'Team Health Screenings'].map(
+                    (item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10"
+                      >
+                        <Check size={12} className="text-[#F7D78C]" strokeWidth={3} />
+                        <span>{item}</span>
+                      </span>
+                    )
+                  )}
+                </div>
               </div>
 
-              {/* Right Side: Services Content */}
-              <div className='flex-1 max-w-full lg:max-w-2xl  lg:text-left'>
-                <motion.div 
-                  className='space-y-6 sm:space-y-8'
-                  variants={staggerContainer}
-                  initial="hidden"
-                  animate="show"
+              <div className="relative z-10 flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    trigger('nudge');
+                    navigate('/contactUs?tier=custom');
+                  }}
+                  className="px-6 py-3.5 rounded-full bg-[#F6841F] hover:bg-[#e17211] text-white font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer border-none transition-colors shadow-md"
                 >
-                  {/* Main Headline */}
-                  <div className='space-y-3 sm:space-y-4'>
-                    <motion.h1 variants={fadeUp} className='text-3xl sm:text-5xl lg:text-6xl font-serif-cormorant font-normal text-stone-900 leading-[1.12]'>
-                      Transform Your Health
-                      <br />
-                      <span className='text-stone-900'>with Our Specialized</span>
-                      <br />
-                      <span className='text-emerald-800'>Services</span>
-                    </motion.h1>
-                    <motion.div variants={scaleRight} className='w-16 h-1 bg-[#F6841F] rounded-full'></motion.div>
-                  </div>
+                  <span>Request Proposal</span>
+                  <ArrowRight size={15} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowWhatsAppPopup(true)}
+                  className="px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer border border-white/15 transition-colors"
+                >
+                  <MessageCircle size={14} />
+                  <span>Chat on WhatsApp</span>
+                </button>
+              </div>
+            </div>
+          </section>
 
-                  {/* Description */}
-                  <motion.div variants={fadeUp} className='space-y-4 sm:space-y-6'>
-                    <p className='text-base sm:text-lg text-stone-700 font-normal leading-relaxed px-2 sm:px-0'>
-                      Health is personal, but creating impact can also be collective. We support individuals on their nutrition journey while partnering with brands, teams, and organizations to spread practical, culturally relevant wellness. Whether it's one-on-one or on a bigger stage, we're here to make nutrition accessible and meaningful.
-                    </p>
-                  </motion.div>
+          {/* ============================================================== */}
+          {/* 3. MODERNIZED EVENTS SHOWCASE (SNAP-SCROLL MOBILE + GRID)      */}
+          {/* ============================================================== */}
+          <section id="events-gallery" className="scroll-mt-24 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#EAF5EE] text-[#194B35] text-[10px] font-extrabold uppercase tracking-[0.16em]">
+                  Community &amp; Outreaches
+                </span>
+                <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-[#13261E]">
+                  Our Events
+                </h2>
+                <p className="text-xs sm:text-sm text-[#57504C] font-medium">
+                  Upcoming wellness programs and highlights from past workshops.
+                </p>
+              </div>
 
-                  {/* CTA Button */}
-                  <motion.div variants={fadeUp} className='pt-4 sm:pt-6'>
-                    <motion.button 
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => navigate('/contactus')}
-                      className='px-8 py-4 bg-orange-400 text-white font-bold rounded-full hover:bg-green-800 transition-all duration-300 hover:shadow-lg'
-                    >
-                      Book a Consultation
-                    </motion.button>
-                  </motion.div>
-                </motion.div>
+              {/* Clean Pill Toggle */}
+              <div className="bg-white p-1 rounded-full border border-stone-200/85 inline-flex items-center gap-1 self-start sm:self-auto shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('upcoming')}
+                  className={`px-4 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border-none ${
+                    activeTab === 'upcoming'
+                      ? 'bg-[#143A28] text-white shadow-xs'
+                      : 'bg-transparent text-[#57504C] hover:text-[#13261E]'
+                  }`}
+                >
+                  Upcoming ({upcomingEvents.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('past')}
+                  className={`px-4 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border-none ${
+                    activeTab === 'past'
+                      ? 'bg-[#143A28] text-white shadow-xs'
+                      : 'bg-transparent text-[#57504C] hover:text-[#13261E]'
+                  }`}
+                >
+                  Past ({pastEvents.length})
+                </button>
               </div>
             </div>
 
-          </div>
-        </div>
-
-        {/* Unified Events Section */}
-        <div id="events-gallery" className='py-12 sm:py-16 lg:py-20 bg-green-50/50'>
-          <div className='container mx-auto px-4 sm:px-6 lg:px-12'>
-            <motion.div 
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.6 }}
-            >
-              <h2 className='text-3xl sm:text-4xl lg:text-5xl font-serif-cormorant font-normal text-center text-stone-900 leading-tight mb-4'>
-                Our Events
-              </h2>
-              <p className='text-center text-stone-700 mb-8 max-w-xl mx-auto text-base sm:text-lg font-normal leading-relaxed'>
-                Explore our upcoming community programs or browse through past outreaches and workshops.
-              </p>
-
-              {/* Tab Toggle: Upcoming | Past Events */}
-              <div className="flex justify-center mb-10">
-                <div className="bg-white p-1.5 rounded-full shadow-sm border border-emerald-100 flex items-center gap-1">
-                  <button
-                    onClick={() => setActiveTab('upcoming')}
-                    className={`px-6 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-300 ${
-                      activeTab === 'upcoming'
-                        ? 'bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-md'
-                        : 'text-stone-700 hover:text-green-800'
-                    }`}
-                  >
-                    Upcoming ({upcomingEvents.length})
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('past')}
-                    className={`px-6 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-300 ${
-                      activeTab === 'past'
-                        ? 'bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-md'
-                        : 'text-stone-700 hover:text-green-800'
-                    }`}
-                  >
-                    Past Events ({pastEvents.length})
-                  </button>
-                </div>
+            {isEventsLoading ? (
+              <div className="flex justify-center py-14">
+                <div className="w-8 h-8 border-4 border-[#194B35] border-t-transparent rounded-full animate-spin" />
               </div>
-
-              {isEventsLoading ? (
-                <div className="flex justify-center py-16"><div className="w-8 h-8 border-4 border-green-500 border-t-transparent rounded-full animate-spin"></div></div>
-              ) : displayedEvents.length === 0 ? (
-                <div className="text-center p-6 bg-white rounded-2xl shadow-lg border border-emerald-50 max-w-lg mx-auto h-80 flex flex-col items-center justify-center gap-4 relative overflow-hidden">
-                  <div className="absolute -top-10 -right-10 w-24 h-24 bg-emerald-50 rounded-full opacity-50 blur-2xl"></div>
-                  <div className="relative">
-                    <motion.div 
-                      animate={{ y: [0, -5, 0] }}
-                      transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                      className="w-20 h-20 bg-gradient-to-br from-emerald-50 to-green-100 rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm transform -rotate-3 transition-transform duration-500"
+            ) : displayedEvents.length === 0 ? (
+              <div className="text-center p-8 sm:p-10 bg-white rounded-[30px] border border-stone-200/80 max-w-lg mx-auto space-y-3 shadow-2xs">
+                <div className="w-14 h-14 rounded-full bg-[#EAF5EE] text-[#194B35] flex items-center justify-center mx-auto">
+                  <Calendar size={26} />
+                </div>
+                <h3 className="text-lg font-extrabold text-[#13261E]">
+                  {activeTab === 'upcoming' ? 'Next event brewing...' : 'No past events yet'}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#57504C] font-medium leading-relaxed max-w-xs mx-auto">
+                  {activeTab === 'upcoming'
+                    ? "We're planning our next community wellness experience. Check back soon or explore StartRight 2027."
+                    : 'Browse back later for photos and recaps from our wellness workshops.'}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div
+                  ref={eventsScrollerRef}
+                  onMouseEnter={() => setIsEventsPaused(true)}
+                  onMouseLeave={() => setIsEventsPaused(false)}
+                  onTouchStart={() => setIsEventsPaused(true)}
+                  onTouchEnd={() => setIsEventsPaused(false)}
+                  className="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 -mx-4 px-4 sm:mx-0 sm:px-0"
+                >
+                  {displayedEvents.map((event) => (
+                    <article
+                      key={event.id}
+                      className="w-[82vw] sm:w-[340px] lg:w-[360px] shrink-0 snap-start bg-white rounded-[28px] border border-stone-200/85 overflow-hidden shadow-[0_10px_28px_-18px_rgba(19,38,30,0.14)] flex flex-col"
                     >
-                      <Calendar size={36} strokeWidth={1.5} />
-                    </motion.div>
-                    <div className="absolute -top-1 -right-1 w-3 h-3 bg-orange-400 rounded-full border-2 border-white shadow-sm animate-pulse"></div>
-                  </div>
-
-                  <div className="space-y-2 relative z-10 px-4">
-                    <h3 className="text-xl font-bold text-stone-900 leading-tight">
-                      {activeTab === 'upcoming' ? 'Next event brewing...' : 'No past events found'}
-                    </h3>
-                    <p className="text-stone-700 text-sm sm:text-base leading-relaxed max-w-xs mx-auto font-normal">
-                      {activeTab === 'upcoming' 
-                        ? "We're currently handcrafting our next community wellness experience. Stay tuned!"
-                        : "Check back later to browse photos and recaps from our wellness events."}
-                    </p>
-                  </div>
-                  
-                  <div className="w-12 h-1 bg-gradient-to-r from-transparent via-emerald-200 to-transparent rounded-full"></div>
-                </div>
-              ) : (
-                <div className="mx-auto max-w-5xl slider-container group relative">
-                  <Slider {...sliderSettings}>
-                    {displayedEvents.map(event => (
-                      <div key={event.id} className="outline-none px-3 py-2">
-                        <div className="bg-white rounded-2xl shadow-lg border border-green-100 h-96 flex flex-col overflow-hidden group relative transition-transform duration-300 hover:-translate-y-1">
-                          {event.imageUrl ? (
-                            <div 
-                              className="absolute inset-0 w-full h-full cursor-pointer"
-                              onClick={() => openLightbox(event.imageUrl)}
-                            >
-                              <img 
-                                src={event.imageUrl} 
-                                alt={event.title} 
-                                decoding="async"
-                                loading="eager"
-                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
-                              />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
-                            </div>
-                          ) : (
-                            <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-green-700 to-emerald-900 flex items-center justify-center p-6 text-white text-center">
-                              <Calendar size={48} className="opacity-30" />
-                            </div>
-                          )}
-
-                          <div className="mt-auto p-6 relative z-10 text-white flex flex-col justify-end">
-                            <div className="flex items-center gap-2 mb-2 flex-wrap">
-                              <span className={`px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 backdrop-blur-sm ${
-                                activeTab === 'upcoming' 
-                                  ? 'bg-emerald-500 text-white' 
-                                  : 'bg-stone-800 text-stone-100'
-                              }`}>
-                                <Calendar size={12}/> {event.date}
-                              </span>
-                              {activeTab === 'past' && (
-                                <span className="bg-stone-700 backdrop-blur-sm px-2.5 py-0.5 rounded-full text-xs font-semibold text-stone-200">
-                                  Past Event
-                                </span>
-                              )}
-                            </div>
-
-                            <h3 className="text-xl font-bold mb-1 leading-tight text-white drop-shadow-sm">
-                              {activeTab === 'past' && event.eventLink ? (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setEventRedirect({ isOpen: true, url: event.eventLink, title: event.title });
-                                  }}
-                                  className="text-left w-full text-white underline-offset-2 hover:underline"
-                                >
-                                  {event.title}
-                                </button>
-                              ) : (
-                                event.title
-                              )}
-                            </h3>
-                            
-                            <div className="flex items-center justify-between gap-2 mb-3">
-                              {event.location ? (
-                                <div className="flex items-center gap-1 text-xs font-medium opacity-90 text-emerald-200 min-w-0">
-                                  <MapPin size={14} className="text-emerald-400 flex-shrink-0" />
-                                  <span className="truncate">{event.location}</span>
-                                </div>
-                              ) : <div />}
-
-                              {activeTab === 'past' && event.eventLink && (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setEventRedirect({ isOpen: true, url: event.eventLink, title: event.title });
-                                  }}
-                                  className="ml-2 inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-pink-400 to-pink-500 text-white text-xs font-bold rounded-full shadow-sm hover:from-pink-500 hover:to-pink-600 transition-all duration-150"
-                                >
-                                  Watch Now <ExternalLink size={12} />
-                                </button>
-                              )}
-                            </div>
-
-                            {/* Join Event Button (if event has link and is upcoming) */}
-                            {activeTab === 'upcoming' && event.eventLink && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setEventRedirect({ isOpen: true, url: event.eventLink });
-                                }}
-                                className="mt-2 inline-flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-400 to-orange-500 text-white text-xs font-bold rounded-xl shadow-md hover:from-green-600 hover:to-emerald-600 transition-all duration-300 active:scale-95"
-                              >
-                                Join Event <ExternalLink size={12} />
-                              </button>
-                            )}
-                          </div>
+                    {/* Crisp Image Top (Tap to Expand Lightbox) */}
+                    <div
+                      onClick={() => event.imageUrl && openLightbox(event.imageUrl)}
+                      className={`relative aspect-[4/3] bg-[#EDE7E2] overflow-hidden group ${
+                        event.imageUrl ? 'cursor-pointer' : ''
+                      }`}
+                    >
+                      {event.imageUrl ? (
+                        <>
+                          <img
+                            src={event.imageUrl}
+                            alt={event.title}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                          <span
+                            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center opacity-85 group-hover:opacity-100 transition-opacity"
+                            aria-hidden="true"
+                          >
+                            <Maximize2 size={13} />
+                          </span>
+                        </>
+                      ) : (
+                        <div className="w-full h-full bg-[#143A28] flex items-center justify-center text-white/35">
+                          <Calendar size={40} />
                         </div>
+                      )}
+
+                      {event.date && (
+                        <span
+                          className={`absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center gap-1.5 shadow-sm ${
+                            activeTab === 'upcoming'
+                              ? 'bg-[#194B35] text-white'
+                              : 'bg-white/92 text-[#13261E] backdrop-blur-md'
+                          }`}
+                        >
+                          <Calendar size={11} />
+                          <span>{event.date}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Clean Details Footer */}
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-3.5">
+                      <div className="space-y-1.5">
+                        <h3 className="text-base sm:text-lg font-extrabold tracking-tight text-[#13261E] leading-snug">
+                          {event.title}
+                        </h3>
+                        {event.location && (
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#6E6560]">
+                            <MapPin size={13} className="text-[#194B35] shrink-0" />
+                            <span className="truncate">{event.location}</span>
+                          </div>
+                        )}
                       </div>
-                    ))}
-                  </Slider>
-                </div>
-              )}
 
-              {lightboxImages.length > 0 && (
-                <div className='mt-8 text-center'>
-                  <div className='inline-flex items-center gap-2 text-gray-500 bg-emerald-50 px-4 py-2 rounded-full border border-emerald-100 shadow-sm text-xs sm:text-sm font-medium'>
-                    <div className='w-2 h-2 bg-green-500 rounded-full animate-pulse'></div>
-                    <p>Click any event photo to expand in full screen</p>
+                      {event.eventLink && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEventRedirect({
+                              isOpen: true,
+                              url: event.eventLink,
+                              title: event.title,
+                              isPast: activeTab === 'past'
+                            })
+                          }
+                          className={`w-full py-2.5 px-4 rounded-full text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer border-none transition-colors ${
+                            activeTab === 'upcoming'
+                              ? 'bg-[#F6841F] hover:bg-[#e17211] text-white'
+                              : 'bg-[#EAF5EE] hover:bg-[#dceee3] text-[#194B35]'
+                          }`}
+                        >
+                          <span>{activeTab === 'upcoming' ? 'Join Event' : 'Watch Recording'}</span>
+                          <ExternalLink size={12} />
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+                </div>
+
+                {displayedEvents.length > 1 && (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[11px] font-semibold text-[#6E6560]">
+                      Swipe or tap arrows · Tap any photo to expand
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trigger('light');
+                          scrollEventsBy(-1);
+                        }}
+                        aria-label="Scroll events left"
+                        className="w-9 h-9 rounded-full bg-white border border-stone-200/90 hover:border-[#194B35] text-[#13261E] flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          trigger('light');
+                          scrollEventsBy(1);
+                        }}
+                        aria-label="Scroll events right"
+                        className="w-9 h-9 rounded-full bg-white border border-stone-200/90 hover:border-[#194B35] text-[#13261E] flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
-              {/* Confirmation popup for external event recordings */}
-              <SocialRedirectPopup
-                isOpen={eventRedirect.isOpen}
-                onClose={() => setEventRedirect({ isOpen: false, url: '' })}
-                onConfirm={() => {
-                  if (eventRedirect.url) window.open(eventRedirect.url, '_blank', 'noopener');
-                  setEventRedirect({ isOpen: false, url: '' });
-                }}
-                platformName="Event Recording"
-                icon={<ExternalLink size={22} />}
-                colorClass="from-orange-400 to-orange-500"
-                message={eventRedirect.title ? `This event "${eventRedirect.title}" was held online. Would you like to watch the recording now?` : undefined}
-              />
-            </motion.div>
-          </div>
-        </div>
+                )}
+              </div>
+            )}
+          </section>
 
-        {/* Services Grid */}
-        <div className='py-12 sm:py-16 lg:py-20 bg-white relative'>
-          <div className="absolute top-0 w-full h-px bg-gradient-to-r from-transparent via-green-200 to-transparent"></div>
-          <div className='container mx-auto px-4 sm:px-6 lg:px-12'>
-            {/* Section Title */}
-            <motion.div 
-              className='text-center mb-12 sm:mb-16'
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-            >
-              <h2 className='text-3xl sm:text-4xl lg:text-5xl font-serif-cormorant font-normal text-stone-900 leading-tight'>
-                What we offer
+          {/* ============================================================== */}
+          {/* 4. QUIET DIRECT CONTACT STRIP                                  */}
+          {/* ============================================================== */}
+          <section className="bg-white rounded-[28px] border border-stone-200/80 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+            <div className="space-y-1">
+              <h2 className="text-base sm:text-lg font-extrabold text-[#13261E]">
+                Have a question about services or bookings?
               </h2>
-              <div className='w-16 h-1 bg-[#F6841F] rounded-full mx-auto mt-4'></div>
-            </motion.div>
+              <p className="text-xs sm:text-sm text-[#57504C] font-medium">
+                Reach out directly—we respond quickly on WhatsApp and email.
+              </p>
+            </div>
 
-            <motion.div 
-              className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8'
-              variants={staggerContainer}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true, margin: "-100px" }}
-            >
-
-              {/* Corporate Wellness */}
-              <motion.div variants={fadeUp} whileHover={{ y: -5, scale: 1.02 }} className='text-center space-y-3 sm:space-y-4 p-6 sm:p-8 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl sm:rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300'>
-                <div className='w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto '>
-                  <svg className='w-6 h-6 sm:w-8 sm:h-8 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' />
-                  </svg>
-                </div>
-                <h3 className='text-lg sm:text-xl font-bold text-stone-900'>Personalized Diet Consultations</h3>
-                <p className='text-base text-stone-700 font-normal leading-relaxed'>One-on-one consultations to understand your unique dietary needs and preferences.</p>
-              </motion.div>
-
-              {/* Custom Made Plans */}
-              <motion.div variants={fadeUp} whileHover={{ y: -5, scale: 1.02 }} className='text-center space-y-3 sm:space-y-4 p-6 sm:p-8 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl sm:rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300'>
-                <div className='w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto'>
-                  <svg className='w-6 h-6 sm:w-8 sm:h-8 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' />
-                  </svg>
-                </div>
-                <h3 className='text-lg sm:text-xl font-bold text-stone-900'>Customized Diet Plans</h3>
-                <p className='text-base text-stone-700 font-normal leading-relaxed'>Meal plans designed to meet your specific health goals.</p>
-              </motion.div>
-
-              {/* Consultations */}
-              <motion.div variants={fadeUp} whileHover={{ y: -5, scale: 1.02 }} className='text-center space-y-3 sm:space-y-4 p-6 sm:p-8 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl sm:rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300'>
-                <div className='w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto'>
-                  <svg className='w-6 h-6 sm:w-8 sm:h-8 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z' />
-                  </svg>
-                </div>
-                <h3 className='text-lg sm:text-xl font-bold text-stone-900'>Specialized Programs</h3>
-                <p className='text-base text-stone-700 font-normal leading-relaxed'>Weight loss programs, diabetes management, heart health management.</p>
-              </motion.div>
-
-              {/* Group Program - spans full width on mobile, normal on larger screens */}
-              <motion.div variants={fadeUp} whileHover={{ y: -5, scale: 1.02 }} className='text-center space-y-3 sm:space-y-4 p-6 sm:p-8 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl sm:rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 sm:col-span-2 lg:col-span-1 border border-green-100'>
-                <div className='w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto'>
-                  <svg className='w-6 h-6 sm:w-8 sm:h-8 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' />
-                  </svg>
-                </div>
-                <h3 className='text-lg sm:text-xl font-bold text-stone-900'>Brand collaborations</h3>
-                <p className='text-base text-stone-700 font-normal leading-relaxed'>Health talks, brand collaboration, wellness campaigns.</p>
-              </motion.div>
-
-              {/* Professional Booking */}
-              <motion.div variants={fadeUp} whileHover={{ y: -5, scale: 1.02 }} className='text-center space-y-3 sm:space-y-4 p-6 sm:p-8 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl sm:rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 border border-green-100'>
-                <div className='w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto'>
-                  <svg className='w-6 h-6 sm:w-8 sm:h-8 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z' />
-                  </svg>
-                </div>
-                <h3 className='text-lg sm:text-xl font-bold text-stone-900'>Professional Bookings</h3>
-                <p className='text-base text-stone-700 font-normal leading-relaxed'>Elevate your team's wellbeing with our corporate wellness services</p>
-              </motion.div>
-            </motion.div>
-          </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-extrabold">
+              <button
+                type="button"
+                onClick={() => setShowWhatsAppPopup(true)}
+                className="px-4 py-2.5 rounded-full bg-[#143A28] hover:bg-[#0f2d1f] text-white inline-flex items-center gap-1.5 cursor-pointer border-none transition-colors"
+              >
+                <MessageCircle size={14} />
+                <span>WhatsApp</span>
+              </button>
+              <a
+                href="tel:+233592330870"
+                className="inline-flex items-center gap-1.5 text-[#57504C] hover:text-[#13261E] transition-colors"
+              >
+                <Phone size={13} className="text-[#194B35]" />
+                <span>059 233 0870</span>
+              </a>
+              <a
+                href="mailto:dietwdee@gmail.com"
+                className="inline-flex items-center gap-1.5 text-[#57504C] hover:text-[#13261E] transition-colors"
+              >
+                <Mail size={13} className="text-[#194B35]" />
+                <span>dietwdee@gmail.com</span>
+              </a>
+            </div>
+          </section>
         </div>
 
         {/* Lightbox Modal */}
         {isLightboxOpen && lightboxImages.length > 0 && (
           <div
-            className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[100] p-4 animate-in fade-in duration-200"
+            className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[100] p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Image gallery lightbox"
@@ -599,22 +768,28 @@ function ServicesContactSection() {
             tabIndex={-1}
           >
             <button
+              type="button"
               onClick={closeLightbox}
-              className="absolute top-6 right-6 text-white/80 hover:text-white text-4xl font-light transition-colors z-50"
+              className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors z-50 cursor-pointer border-none"
               aria-label="Close image gallery"
             >
-              &times;
+              <X size={20} />
             </button>
 
-            <div className="absolute top-6 left-6 text-white/80 text-xs sm:text-sm font-semibold bg-white/10 px-4 py-1.5 rounded-full backdrop-blur-sm z-50 flex items-center gap-2">
-              <span>{currentImageIndex + 1} / {lightboxImages.length}</span>
+            <div className="absolute top-5 left-5 text-white/90 text-xs font-bold bg-white/10 px-3.5 py-1.5 rounded-full backdrop-blur-sm z-50 flex items-center gap-2">
+              <span>
+                {currentImageIndex + 1} / {lightboxImages.length}
+              </span>
               <span className="opacity-40">•</span>
-              <span className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${lightboxImages[currentImageIndex]?.isUpcoming ? 'bg-emerald-500 text-white' : 'bg-gray-700 text-gray-200'}`}>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                  lightboxImages[currentImageIndex]?.isUpcoming
+                    ? 'bg-[#194B35] text-white'
+                    : 'bg-white/15 text-white'
+                }`}
+              >
                 {lightboxImages[currentImageIndex]?.isUpcoming ? 'Upcoming' : 'Past Event'}
               </span>
-              {lightboxImages[currentImageIndex]?.date && (
-                <span className="opacity-80 text-[12px] hidden sm:inline">{lightboxImages[currentImageIndex].date}</span>
-              )}
             </div>
 
             <div
@@ -629,7 +804,9 @@ function ServicesContactSection() {
                 alt={lightboxImages[currentImageIndex]?.alt || 'Event image'}
                 decoding="async"
                 fetchPriority="high"
-                className={`max-w-full max-h-[75vh] object-contain rounded-xl shadow-2xl transition-all duration-300 ${slideDirection === 'right' ? 'slide-in-right' : 'slide-in-left'}`}
+                className={`max-w-full max-h-[75vh] object-contain rounded-2xl shadow-2xl transition-all duration-300 ${
+                  slideDirection === 'right' ? 'slide-in-right' : 'slide-in-left'
+                }`}
               />
 
               {lightboxImages[currentImageIndex]?.alt && (
@@ -641,15 +818,17 @@ function ServicesContactSection() {
               {lightboxImages.length > 1 && (
                 <>
                   <button
+                    type="button"
                     onClick={goToPreviousImage}
-                    className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-3xl backdrop-blur-sm transition-all duration-200"
+                    className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/12 hover:bg-white/25 text-white flex items-center justify-center text-2xl backdrop-blur-sm transition-all cursor-pointer border-none"
                     aria-label="Previous image"
                   >
                     &lsaquo;
                   </button>
                   <button
+                    type="button"
                     onClick={goToNextImage}
-                    className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-3xl backdrop-blur-sm transition-all duration-200"
+                    className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/12 hover:bg-white/25 text-white flex items-center justify-center text-2xl backdrop-blur-sm transition-all cursor-pointer border-none"
                     aria-label="Next image"
                   >
                     &rsaquo;
@@ -660,107 +839,32 @@ function ServicesContactSection() {
           </div>
         )}
 
-        {/* Event Redirect Modal */}
+        {/* Single Unified Event Redirect Modal */}
         <SocialRedirectPopup
           isOpen={eventRedirect.isOpen}
-          platformName="Online Event"
-          icon={<ExternalLink size={24} />}
-          colorClass="from-green-500 to-emerald-600"
-          message="You are about to leave this site to join our online event. Would you like to proceed?"
-          onClose={() => setEventRedirect({ isOpen: false, url: '' })}
+          onClose={() => setEventRedirect({ isOpen: false, url: '', title: '', isPast: false })}
           onConfirm={() => {
             if (eventRedirect.url) {
-              window.open(eventRedirect.url, "_blank", "noopener,noreferrer");
+              window.open(eventRedirect.url, '_blank', 'noopener,noreferrer');
             }
-            setEventRedirect({ isOpen: false, url: '' });
+            setEventRedirect({ isOpen: false, url: '', title: '', isPast: false });
           }}
+          platformName={eventRedirect.isPast ? 'Event Recording' : 'Online Event'}
+          icon={<ExternalLink size={22} />}
+          colorClass={eventRedirect.isPast ? 'from-[#F6841F] to-[#e17211]' : 'from-[#194B35] to-[#143A28]'}
+          message={
+            eventRedirect.isPast && eventRedirect.title
+              ? `This event "${eventRedirect.title}" was held online. Would you like to watch the recording now?`
+              : 'You are about to leave this site to join our online event. Would you like to proceed?'
+          }
         />
 
-        {/* Contact Section */}
-        <div className='py-12 sm:py-16 lg:py-20 bg-gradient-to-br from-green-50 to-emerald-50'>
-          <div className='container mx-auto px-4 sm:px-6 lg:px-12'>
-            <motion.div 
-              className='flex flex-col lg:flex-row items-center justify-between gap-8 sm:gap-12 lg:gap-20'
-              initial={{ opacity: 0, y: 50 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.8, type: "spring", bounce: 0.3 }}
-            >
-
-              {/* Left Side: Contact Image */}
-              <div className='flex-1 relative max-w-sm sm:max-w-md lg:max-w-lg w-full order-2 lg:order-1'>
-                {/* Background decorative elements */}
-                <div className='absolute -top-2 -right-2 sm:-top-4 sm:-right-4 w-48 h-48 sm:w-64 sm:h-64 lg:w-72 lg:h-72 bg-gradient-to-br from-green-200 to-emerald-200 rounded-full opacity-20 blur-3xl'></div>
-                <div className='absolute -bottom-4 -left-4 sm:-bottom-6 sm:-left-6 lg:-bottom-8 lg:-left-8 w-40 h-40 sm:w-56 sm:h-56 lg:w-64 lg:h-64 bg-gradient-to-tr from-emerald-300 to-green-300 rounded-full opacity-15 blur-2xl'></div>
-
-              </div>
-
-              {/* Right Side: Contact Content */}
-              <div className='flex-1 max-w-full lg:max-w-2xl text-center lg:text-left order-1 lg:order-2'>
-                <div className='space-y-6 sm:space-y-8'>
-                  {/* Contact Header */}
-                  <div className='space-y-3 sm:space-y-4'>
-                    <h2 className='text-3xl sm:text-4xl lg:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-green-700 via-emerald-600 to-green-600 leading-tight'>
-                      Contact us
-                    </h2>
-                    <div className='w-16 sm:w-20 h-1.5 sm:h-2 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full mx-auto lg:mx-0'></div>
-                  </div>
-
-                  {/* Contact Description */}
-                  <div className='space-y-4 sm:space-y-6'>
-                    <p className='text-base sm:text-lg text-stone-800 leading-relaxed px-2 sm:px-0 font-normal'>
-                      Have a question about your diet, nutrition goals, or general wellness?
-                    </p>
-                  </div>
-
-                  {/* Contact Information */}
-                  <div className='space-y-4 sm:space-y-6'>
-                    <div className='space-y-3 sm:space-y-4'>
-                      <h3 className='text-base sm:text-lg font-bold text-stone-900 tracking-wider'>EMAIL</h3>
-                      <div className='space-y-2'>
-                        <div className='flex items-center justify-center lg:justify-start gap-3'>
-                          <svg className='w-4 h-4 sm:w-5 sm:h-5 text-green-700 flex-shrink-0' fill='currentColor' viewBox='0 0 20 20'>
-                            <path d='M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z' />
-                            <path d='M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z' />
-                          </svg>
-                          <span className='text-base text-stone-800 font-medium break-all'>dietwdee@gmail.com</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className='space-y-3 sm:space-y-4'>
-                      <h3 className='text-base sm:text-lg font-bold text-stone-900 tracking-wider'>PHONE</h3>
-                      <div className='flex items-center justify-center lg:justify-start gap-3'>
-                        <svg className='w-4 h-4 sm:w-5 sm:h-5 text-green-700 flex-shrink-0' fill='currentColor' viewBox='0 0 20 20'>
-                          <path d='M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z' />
-                        </svg>
-                        <span className='text-base text-stone-800 font-medium'>(+233) 59 233 0870</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* CTA Button */}
-                  <div className='pt-4 sm:pt-6'>
-                    <motion.button
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => setShowWhatsAppPopup(true)}
-                      className='inline-block w-full sm:w-auto px-6 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-orange-400 to-orange-400 text-white font-bold rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:from-green-700 hover:to-emerald-700 text-sm sm:text-base'>
-                      Get In Touch
-                    </motion.button>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-
         {/* WhatsApp Confirmation Popup */}
-        <WhatsAppPopup 
+        <WhatsAppPopup
           isOpen={showWhatsAppPopup}
           onClose={() => setShowWhatsAppPopup(false)}
           onConfirm={() => {
-            window.open(Url, "_blank", "noopener,noreferrer");
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
             setShowWhatsAppPopup(false);
           }}
         />
